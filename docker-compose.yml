@@ -24,5 +24,14 @@ services:
     depends_on:
       - db
 
+  mock:
+    image: stoplight/prism:5.14.3
+    container_name: welead-mock
+    restart: unless-stopped
+    command: mock -h 0.0.0.0 /openapi/openapi.yaml
+    volumes:
+      - ./openapi:/openapi:ro
+    ports:
+      - "127.0.0.1:4010:4010"
 volumes:
   db_data:
