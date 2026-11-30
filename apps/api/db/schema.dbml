@@ -1,0 +1,114 @@
+// weLead Donations Database Schema (DBML)
+// Derived from schema_2.sql.
+// Keep SQL authoritative for CHECK constraints, partial indexes,
+// expression indexes, and set_updated_at() triggers.
+
+Table donors {
+  id uuid [pk, default: `gen_random_uuid()`]
+  full_name text [not null]
+  email text [not null]
+  newsletter_opt_in boolean [not null, default: false]
+  opt_in_at timestamptz
+  consent_text_version text
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`, note: 'Updated BEFORE UPDATE via set_updated_at()']
+
+  Indexes {
+    (lower(email)) [unique, name: 'donors_email_lower_uidx']
+  }
+}
+
+Table subscriptions {
+  id uuid [pk, default: `gen_random_uuid()`]
+  donor_id uuid [not null, ref: > donors.id]
+  amount_cents integer [not null, note: 'CHECK between 500 and 1000000']
+  currency "char(3)" [not null, note: 'CHECK = EUR']
+  billing_interval text [not null, note: 'CHECK in monthly']
+  status text [not null, note: 'CHECK in active, cancelled']
+  initial_transaction_id text
+  next_charge_on date
+  cancel_token_hash text
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`, note: 'Updated BEFORE UPDATE via set_updated_at()']
+  cancelled_at timestamptz
+
+  Indexes {
+    (id, donor_id) [unique, name: 'subscriptions_id_donor_uniq']
+    donor_id [name: 'subscriptions_donor_id_idx']
+    (status, next_charge_on) [name: 'subscriptions_status_next_charge_idx']
+  }
+}
+
+Table donations {
+  id uuid [pk, default: `gen_random_uuid()`]
+  public_ref text [not null, unique]
+  donor_id uuid [not null, ref: > donors.id]
+  subscription_id uuid
+  amount_cents integer [not null, note: 'CHECK between 500 and 1000000']
+  currency "char(3)" [not null, note: 'CHECK = EUR']
+  type text [not null, note: 'CHECK in ONE_OFF, MONTHLY']
+  status text [not null, note: 'CHECK in PENDING, PAID, FAILED, CANCELLED']
+  provider_order_code text [not null, unique]
+  provider_transaction_id text
+  locale text
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`, note: 'Updated BEFORE UPDATE via set_updated_at()']
+  paid_at timestamptz
+
+  Indexes {
+    donor_id [name: 'donations_donor_id_idx']
+    subscription_id [name: 'donations_subscription_id_idx', note: 'Partial index WHERE subscription_id IS NOT NULL']
+    (status, created_at) [name: 'donations_status_created_at_idx']
+    paid_at [name: 'donations_paid_at_idx', note: 'Partial index WHERE paid_at IS NOT NULL']
+  }
+}
+
+// Ensures a subscription-linked donation references a subscription belonging to the same donor
+Ref donations_subscription_same_donor_fkey: donations.(subscription_id, donor_id) > subscriptions.(id, donor_id)
+
+Table payment_events {
+  id uuid [pk, default: `gen_random_uuid()`]
+  donation_id uuid [ref: > donations.id]
+  provider_order_code text [not null]
+  event_type text [not null]
+  provider_transaction_id text
+  payload jsonb [not null]
+  received_at timestamptz [not null, default: `now()`]
+  processed_at timestamptz
+
+  Indexes {
+    donation_id [name: 'payment_events_donation_id_idx', note: 'Partial index WHERE donation_id IS NOT NULL']
+    processed_at [name: 'payment_events_unprocessed_idx', note: 'Partial index WHERE processed_at IS NULL']
+    // SQL uses: ON payment_events (provider_order_code, event_type, COALESCE(provider_transaction_id, ''))
+    (provider_order_code, event_type, provider_transaction_id) [unique, name: 'payment_events_dedupe']
+  }
+}
+
+Table users {
+  id uuid [pk, default: `gen_random_uuid()`]
+  email text [not null]
+  password_hash text [not null]
+  role text [not null, note: 'CHECK in MANAGER, REPORTER']
+  active boolean [not null]
+  last_login_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+
+  Indexes {
+    (lower(email)) [unique, name: 'users_email_lower_uidx']
+  }
+}
+
+Table content_blocks {
+  key text [not null]
+  locale text [not null]
+  value jsonb [not null]
+  updated_by uuid [ref: > users.id]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`, note: 'Updated BEFORE UPDATE via set_updated_at()']
+
+  Indexes {
+    (key, locale) [pk]
+    locale [name: 'content_blocks_locale_idx']
+    updated_by [name: 'content_blocks_updated_by_idx', note: 'Partial index WHERE updated_by IS NOT NULL']
+  }
+}
