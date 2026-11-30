@@ -1,0 +1,114 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Donor {
+  id                 String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  fullName           String         @map("full_name")
+  email              String
+  newsletterOptIn    Boolean        @default(false) @map("newsletter_opt_in")
+  optInAt            DateTime?      @map("opt_in_at") @db.Timestamptz(6)
+  consentTextVersion String?        @map("consent_text_version")
+  createdAt          DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  subscriptions      Subscription[]
+  donations          Donation[]
+
+  @@map("donors")
+}
+
+model Subscription {
+  id                   String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  donorId              String     @map("donor_id") @db.Uuid
+  amountCents          Int        @map("amount_cents")
+  currency             String     @db.Char(3)
+  billingInterval      String     @map("billing_interval")
+  status               String
+  initialTransactionId String?    @map("initial_transaction_id")
+  nextChargeOn         DateTime?  @map("next_charge_on") @db.Date
+  cancelTokenHash      String?    @map("cancel_token_hash")
+  createdAt            DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  cancelledAt          DateTime?  @map("cancelled_at") @db.Timestamptz(6)
+  donor                Donor      @relation(fields: [donorId], references: [id])
+  donations            Donation[]
+
+  @@unique([id, donorId], map: "subscriptions_id_donor_uniq")
+  @@index([donorId], map: "subscriptions_donor_id_idx")
+  @@index([status, nextChargeOn], map: "subscriptions_status_next_charge_idx")
+  @@map("subscriptions")
+}
+
+model Donation {
+  id                    String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  publicRef             String         @unique @map("public_ref")
+  donorId               String         @map("donor_id") @db.Uuid
+  subscriptionId        String?        @map("subscription_id") @db.Uuid
+  amountCents           Int            @map("amount_cents")
+  currency              String         @db.Char(3)
+  type                  String
+  status                String
+  providerOrderCode     String         @unique @map("provider_order_code")
+  providerTransactionId String?        @map("provider_transaction_id")
+  locale                String?
+  createdAt             DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  paidAt                DateTime?      @map("paid_at") @db.Timestamptz(6)
+  donor                 Donor          @relation(fields: [donorId], references: [id])
+  subscription          Subscription?  @relation(fields: [subscriptionId, donorId], references: [id, donorId], map: "donations_subscription_same_donor_fkey")
+  paymentEvents         PaymentEvent[]
+
+  @@index([donorId], map: "donations_donor_id_idx")
+  @@index([subscriptionId], map: "donations_subscription_id_idx")
+  @@index([status, createdAt(sort: Desc)], map: "donations_status_created_at_idx")
+  @@index([paidAt], map: "donations_paid_at_idx")
+  @@map("donations")
+}
+
+model PaymentEvent {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  donationId            String?   @map("donation_id") @db.Uuid
+  providerOrderCode     String    @map("provider_order_code")
+  eventType             String    @map("event_type")
+  providerTransactionId String?   @map("provider_transaction_id")
+  payload               Json      @db.JsonB
+  receivedAt            DateTime  @default(now()) @map("received_at") @db.Timestamptz(6)
+  processedAt           DateTime? @map("processed_at") @db.Timestamptz(6)
+  donation              Donation? @relation(fields: [donationId], references: [id])
+
+  @@index([donationId], map: "payment_events_donation_id_idx")
+  @@index([processedAt], map: "payment_events_unprocessed_idx")
+  @@map("payment_events")
+}
+
+model User {
+  id           String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email        String
+  passwordHash String         @map("password_hash")
+  role         String
+  active       Boolean
+  lastLoginAt  DateTime?      @map("last_login_at") @db.Timestamptz(6)
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  contentBlock ContentBlock[]
+
+  @@map("users")
+}
+
+model ContentBlock {
+  key       String   @db.Text
+  locale    String   @db.Text
+  value     Json     @db.JsonB
+  updatedBy String?  @map("updated_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  editor    User?    @relation(fields: [updatedBy], references: [id])
+
+  @@id([key, locale])
+  @@index([locale], map: "content_blocks_locale_idx")
+  @@index([updatedBy], map: "content_blocks_updated_by_idx")
+  @@map("content_blocks")
+}
