@@ -16,7 +16,8 @@
     "@fontsource/host-grotesk": "^5.3.0",
     "@welead/ui": "file:../../packages/ui",
     "react": "^19.2.4",
-    "react-dom": "^19.2.4"
+    "react-dom": "^19.2.4",
+    "react-router": "^8.5.3"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
