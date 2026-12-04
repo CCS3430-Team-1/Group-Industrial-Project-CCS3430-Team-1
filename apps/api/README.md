@@ -15,7 +15,7 @@ Express + TypeScript API (see `docs/adr/0001-architecture-and-api-contract.md` a
 Environment: `DATABASE_URL`, `JWT_SECRET` (at least 32 characters), and optionally `PORT`,
 `COOKIE_SECURE` (`false` only for plain-HTTP local testing) and `TRUST_PROXY` (number of proxies in
 front of the API, e.g. `1` behind the Nginx `web` container). Payment settings are under
-[Payments](#payments-hosted-checkout-t11).
+[Payments](#payments-hosted-checkout-t11) and [Webhooks and monthly donations](#webhooks-and-monthly-donations-t12).
 
 ## Staff login and roles (T09)
 
@@ -71,7 +71,7 @@ response bodies.
    "success" | "failure" }`:
    - `failure` (cancelled or gave up): a `PENDING` donation becomes `CANCELLED`. The update is
      conditional, so a donation that is already `PAID` or `FAILED` is never changed. Repeating it is harmless.
-   - `success` changes nothing. Only the webhook marks a donation `PAID` (T12), so the page polls
+   - `success` changes nothing. Only the webhook marks a donation `PAID` (below), so the page polls
      `GET /donations/{ref}/status` with the `ref` from the response until the status is final.
    - Unknown order code: `404`.
 
@@ -85,6 +85,7 @@ Stripe means adding `src/providers/stripe` and one line there.
 | `VIVA_ENV` | `demo` (test mode, default) or `live`. |
 | `VIVA_CLIENT_ID`, `VIVA_CLIENT_SECRET` | Smart Checkout credentials: Viva dashboard > Settings > API Access. |
 | `VIVA_SOURCE_CODE` | 4-digit payment source code: Viva dashboard > Sales > Online payments > Websites/Apps. |
+| `VIVA_MERCHANT_ID`, `VIVA_API_KEY` | Merchant ID and API key: Viva dashboard > Settings > API Access. Used for the webhook key and monthly charges. |
 | `STUB_CHECKOUT_URL` | Stub only: where the browser is sent, as `?ref=<ref>&s=<orderCode>`. Default `http://localhost:5173/donation/result`. |
 
 Set up the payment source in the Viva demo dashboard with the public app's domain, and success and
@@ -94,6 +95,76 @@ the front end decides the paths in T17). Demo cards for testing are listed in Vi
 The stub makes no network call and invents a 16-digit order code, so the whole flow, including
 `POST /payments/return`, works locally without Viva credentials.
 
-**For T12:** the return endpoint can mark a donation `CANCELLED` before a late payment confirmation
-arrives (for example, a donor who pays in a second tab). A confirmed, verified payment should still
-make the donation `PAID` whatever its status, since the money was taken.
+## Webhooks and monthly donations (T12)
+
+### Webhooks
+
+`POST /api/v1/webhooks/viva` receives Viva's Transaction Payment Created (1796) and Transaction Failed
+(1798) events; other event types get `200` and are ignored. Viva does not sign its webhooks, so the
+API trusts nothing in the body: it fetches the transaction from Viva with our own credentials
+(`GET /checkout/v2/transactions/{id}`) and acts on what Viva reports.
+
+| Situation | Reply | Effect |
+|---|---|---|
+| Viva confirms the payment (status `F`), same order code, amount and currency | `200` | Donation `PAID` (whatever its status, even `CANCELLED`), `paid_at` and transaction id set. A first monthly payment starts the subscription. |
+| Viva confirms a failed attempt | `200` | A `PENDING` donation becomes `FAILED`. A later payment on the same order still wins; `PAID` is never undone. |
+| Same event again (same order, event type and transaction) | `200` | Nothing. Viva is not asked again. |
+| Amount, currency or status do not match | `200` | Event stored, donation unchanged, warning logged. |
+| A Viva transaction that is not one of our donations | `200` | Nothing stored (other sales on the same Viva account). |
+| Viva does not know the transaction, or it has another order code | `400 INVALID_EVENT` | Nothing stored: a forged or mistaken request. |
+| Body is not a Viva event | `400 VALIDATION_ERROR` | Nothing. |
+| Viva or the database unreachable | `500` | Nothing stored, so Viva's hourly retry processes it later. |
+
+Each event is stored in `payment_events` once (unique per order code, event type and transaction id)
+in the same database transaction that changes the donation, without card, name, e-mail or phone.
+Donations are matched by our `ref`, which Viva returns as `merchantTrns`, then by transaction id and
+order code.
+
+`GET /api/v1/webhooks/viva` returns `{ "Key": "..." }`, which Viva checks when the webhook is
+registered. The API gets it from Viva with the merchant ID and API key.
+
+**Setting up in Viva (demo):** Settings > API Access > Webhooks: add
+`https://<public host>/api/v1/webhooks/viva` for Transaction Payment Created and Transaction Failed.
+Viva needs a public HTTPS URL, so locally use a tunnel (ADR 0001, section 4). Also tick "Allow
+recurring payments and pre-auth captures via API" in Settings > API Access.
+
+**With the stub provider** there is no Viva to call back. To mark a local donation paid (or failed),
+send the event yourself with the order code from the result page URL (`s`); the stub knows its own
+orders until the API restarts:
+
+```sh
+curl -X POST http://localhost:3000/api/v1/webhooks/viva -H 'Content-Type: application/json' \
+  -d '{"EventTypeId":1796,"EventData":{"TransactionId":"stub-<orderCode>-paid","OrderCode":<orderCode>}}'
+```
+
+Use `1798` and `stub-<orderCode>-failed` for a failure.
+
+### Monthly donations
+
+- **Start.** The first confirmed `MONTHLY` payment creates an `active` subscription, linked to the
+  donation, with the first transaction id. It is billed on that day of the month (the last day in
+  shorter months: 31 January, 28 February, 31 March).
+- **Renewal job.** Viva does not schedule charges (ADR 0001), so the API does: shortly after start-up
+  and then every hour it charges each active subscription that is due, from its first transaction
+  (`POST /api/transactions/{id}` with the merchant ID and API key). Each charge is a new `MONTHLY`
+  donation linked to the subscription, with `provider_order_code` = `renewal:<subscription id>:<day>`,
+  so a subscription is never charged twice on one day, even if two runs overlap. A subscription is
+  also never charged while an earlier charge still waits for its result.
+- **Paid:** the renewal is `PAID`; the next charge is next month's billing day.
+- **Declined:** the renewal is `FAILED`; the API tries again 3 days later, then 4 days after that.
+  The third decline in a row stops the subscription (status `failed`); the donor can start a new
+  monthly donation. A later payment resets the count.
+- **Outcome unknown** (timeout, Viva error): the renewal stays `PENDING` until Viva's webhook settles
+  it. If none arrives within 48 hours it counts as declined.
+- **Credentials refused** (`401`): nothing was charged; the renewal record is removed, the run stops
+  and the error is logged. The next hourly run tries again.
+- **Cancellation.** `POST /api/v1/subscriptions/cancel` with `{ "token": "..." }` from the donor's cancel
+  link sets the subscription `cancelled` (with `cancelled_at`) and stops further charges. Repeating it
+  returns the first cancellation time; an unknown token gets `404`. The token is random (256 bits)
+  and only its SHA-256 hash is stored, so it exists only in the e-mail.
+- `RENEWALS_ENABLED=false` turns the job off (for example in a second API container). Dates are UTC.
+
+**For T13 (e-mails):** `PaymentEventService` and `SubscriptionService` take a `PaidListener` (see
+`src/index.ts`), called once for every donation that becomes `PAID`, first payments and renewals.
+For a first monthly payment it carries `subscription.cancelToken`: the one chance to put the cancel
+link in the confirmation e-mail. Errors in the listener are logged and never affect the payment.

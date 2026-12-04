@@ -15,6 +15,8 @@ export interface AppConfig {
   production: boolean;
   /** Which payment provider takes donations, and its settings. */
   payments: PaymentConfig;
+  /** Run the monthly renewal job in this process (RENEWALS_ENABLED, default true). */
+  renewalsEnabled: boolean;
   auth: AuthConfig;
 }
 
@@ -33,6 +35,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     trustProxy: Number(env.TRUST_PROXY ?? 0),
     production,
     payments: loadPaymentConfig(env, production),
+    renewalsEnabled: env.RENEWALS_ENABLED !== "false",
     auth: {
       jwtSecret,
       cookieSecure: env.COOKIE_SECURE !== "false",

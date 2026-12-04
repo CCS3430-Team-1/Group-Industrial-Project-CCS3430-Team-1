@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CheckoutRequest } from "../src/providers/payment-provider.js";
+import { ChargeNotSentError, type CheckoutRequest } from "../src/providers/payment-provider.js";
 import type { VivaConfig } from "../src/providers/viva/viva-config.js";
 import { readOrderCode, VivaApiError, VivaPaymentProvider } from "../src/providers/viva/viva-provider.js";
 
@@ -8,7 +8,11 @@ const config: VivaConfig = {
   clientId: "client-id",
   clientSecret: "client-secret",
   sourceCode: "1234",
+  merchantId: "merchant-id",
+  apiKey: "api-key",
 };
+
+const merchantAuth = `Basic ${Buffer.from("merchant-id:api-key").toString("base64")}`;
 
 const oneOff: CheckoutRequest = {
   ref: "d_testref000001",
@@ -216,5 +220,172 @@ describe("readOrderCode", () => {
   it("returns null without a code", () => {
     expect(readOrderCode("{}")).toBeNull();
     expect(readOrderCode('{"orderCode":null}')).toBeNull();
+  });
+});
+
+describe("VivaPaymentProvider.webhookVerificationKey", () => {
+  it("gets the key with the merchant ID and API key, once", async () => {
+    const { fetch, calls } = fakeFetch([{ status: 200, body: '{"Key":"B3248222FDCD1885AEAFE51CCC1B5607F00903F6"}' }]);
+    const provider = new VivaPaymentProvider(config, { fetch });
+
+    expect(await provider.webhookVerificationKey()).toBe("B3248222FDCD1885AEAFE51CCC1B5607F00903F6");
+    expect(await provider.webhookVerificationKey()).toBe("B3248222FDCD1885AEAFE51CCC1B5607F00903F6");
+
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.url).toBe("https://demo.vivapayments.com/api/messages/config/token");
+    expect(calls[0]?.init.method).toBe("GET");
+    expect(header(calls[0], "Authorization")).toBe(merchantAuth);
+  });
+
+  it("uses the live host and fails without a key", async () => {
+    const { fetch, calls } = fakeFetch([{ status: 200, body: "{}" }]);
+    const provider = new VivaPaymentProvider({ ...config, environment: "live" }, { fetch });
+
+    await expect(provider.webhookVerificationKey()).rejects.toThrow("Viva returned no webhook key.");
+    expect(calls[0]?.url).toBe("https://www.vivapayments.com/api/messages/config/token");
+  });
+});
+
+describe("VivaPaymentProvider.getTransaction", () => {
+  const transactionId = "6e4a55d3-7d96-4311-9149-eb07016fc35f";
+  // As Viva sends it: order code as a raw 16-digit number, amount in euros.
+  const transactionReply = (fields: Record<string, unknown> = {}): Reply => ({
+    status: 200,
+    body: JSON.stringify({
+      email: "maria@example.com",
+      amount: 20.0,
+      statusId: "F",
+      fullName: "Maria Papadopoulou",
+      currencyCode: "978",
+      merchantTrns: "d_testref000001",
+      cardNumber: "414747XXXXXX0133",
+      ...fields,
+    }).replace(/^\{/, '{"orderCode":9876543210987654,'),
+  });
+
+  it("fetches the transaction with the bearer token and keeps every digit of the order code", async () => {
+    const { fetch, calls } = fakeFetch([tokenReply(), transactionReply()]);
+    const provider = new VivaPaymentProvider(config, { fetch });
+
+    expect(await provider.getTransaction(transactionId)).toEqual({
+      transactionId,
+      orderCode: "9876543210987654",
+      amountCents: 2000,
+      currency: "EUR",
+      status: "PAID",
+      merchantReference: "d_testref000001",
+    });
+    expect(calls[1]?.url).toBe(`https://demo-api.vivapayments.com/checkout/v2/transactions/${transactionId}`);
+    expect(calls[1]?.init.method).toBe("GET");
+    expect(header(calls[1], "Authorization")).toBe("Bearer token-1");
+  });
+
+  it("maps Viva status ids and rounds euro amounts to cents", async () => {
+    const { fetch } = fakeFetch([
+      tokenReply(),
+      transactionReply({ statusId: "E", amount: 19.99 }),
+      transactionReply({ statusId: "R", merchantTrns: "" }),
+    ]);
+    const provider = new VivaPaymentProvider(config, { fetch });
+
+    expect(await provider.getTransaction(transactionId)).toMatchObject({ status: "FAILED", amountCents: 1999 });
+    expect(await provider.getTransaction(transactionId)).toMatchObject({ status: "OTHER", merchantReference: null });
+  });
+
+  it("returns null when Viva has no such transaction", async () => {
+    const { fetch } = fakeFetch([tokenReply(), { status: 404, body: "" }, { status: 400, body: "{}" }]);
+    const provider = new VivaPaymentProvider(config, { fetch });
+
+    expect(await provider.getTransaction(transactionId)).toBeNull();
+    expect(await provider.getTransaction("not-a-guid")).toBeNull();
+  });
+
+  it("throws when Viva is down, so the webhook is retried", async () => {
+    const { fetch } = fakeFetch([tokenReply(), { status: 503, body: "" }]);
+    const provider = new VivaPaymentProvider(config, { fetch });
+
+    await expect(provider.getTransaction(transactionId)).rejects.toThrow("Getting the Viva transaction failed with HTTP 503.");
+  });
+
+  it("escapes the transaction id in the URL", async () => {
+    const { fetch, calls } = fakeFetch([tokenReply(), { status: 404, body: "" }]);
+    const provider = new VivaPaymentProvider(config, { fetch });
+
+    await provider.getTransaction("../orders?x=1");
+    expect(calls[1]?.url).toBe("https://demo-api.vivapayments.com/checkout/v2/transactions/..%2Forders%3Fx%3D1");
+  });
+});
+
+describe("VivaPaymentProvider.chargeRecurring", () => {
+  const initialTransactionId = "6e4a55d3-7d96-4311-9149-eb07016fc35f";
+  const request = { initialTransactionId, amountCents: 2000, ref: "d_renewal00000001", locale: "el" as const };
+
+  it("charges from the first transaction with the merchant credentials", async () => {
+    const { fetch, calls } = fakeFetch([
+      {
+        status: 200,
+        body: JSON.stringify({
+          Emv: null,
+          Amount: 20.0,
+          StatusId: "F",
+          TransactionId: "183ec928-bad1-4edb-a9fe-762c8b3f3887",
+          ErrorCode: 0,
+          ErrorText: null,
+          Success: true,
+        }),
+      },
+    ]);
+    const provider = new VivaPaymentProvider(config, { fetch });
+
+    expect(await provider.chargeRecurring(request)).toEqual({
+      outcome: "PAID",
+      transactionId: "183ec928-bad1-4edb-a9fe-762c8b3f3887",
+    });
+    expect(calls[0]?.url).toBe(`https://demo.vivapayments.com/api/transactions/${initialTransactionId}`);
+    expect(calls[0]?.init.method).toBe("POST");
+    expect(header(calls[0], "Authorization")).toBe(merchantAuth);
+    expect(jsonBody(calls[0])).toEqual({
+      amount: 2000,
+      sourceCode: "1234",
+      merchantTrns: "d_renewal00000001",
+      customerTrns: "Μηνιαία δωρεά στο WE LEAD",
+    });
+  });
+
+  it("reports a refusal with Viva's reason", async () => {
+    const { fetch } = fakeFetch([
+      {
+        status: 200,
+        body: JSON.stringify({ StatusId: "E", TransactionId: "8d31eed6-bd43-4d93-b146-6e857d09c88d", ErrorCode: 10051, ErrorText: "Insufficient funds", Success: false }),
+      },
+      { status: 403, body: JSON.stringify({ ErrorCode: 403, ErrorText: "Card expired", Success: false }) },
+    ]);
+    const provider = new VivaPaymentProvider(config, { fetch });
+
+    expect(await provider.chargeRecurring(request)).toEqual({
+      outcome: "DECLINED",
+      transactionId: "8d31eed6-bd43-4d93-b146-6e857d09c88d",
+      reason: "Charging a monthly donation failed with HTTP 200, code 10051, Insufficient funds, status E.",
+    });
+    expect(await provider.chargeRecurring(request)).toMatchObject({ outcome: "DECLINED", transactionId: null });
+  });
+
+  it("says nothing was sent when the credentials are refused", async () => {
+    const { fetch } = fakeFetch([{ status: 401, body: "" }]);
+    const provider = new VivaPaymentProvider(config, { fetch });
+
+    const error = await provider.chargeRecurring(request).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ChargeNotSentError);
+    expect((error as Error).message).not.toContain("api-key");
+  });
+
+  it("throws when the outcome is unknown", async () => {
+    const { fetch } = fakeFetch([{ status: 502, body: "" }, new TypeError("fetch failed")]);
+    const provider = new VivaPaymentProvider(config, { fetch });
+
+    const first = await provider.chargeRecurring(request).catch((e: unknown) => e);
+    expect(first).toBeInstanceOf(VivaApiError);
+    expect(first).not.toBeInstanceOf(ChargeNotSentError);
+    await expect(provider.chargeRecurring(request)).rejects.toThrow("fetch failed");
   });
 });

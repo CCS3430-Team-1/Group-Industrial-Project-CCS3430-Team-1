@@ -2,6 +2,7 @@ import cookieParser from "cookie-parser";
 import express, { Router } from "express";
 import type { AppConfig } from "./config.js";
 import { errorHandler, notFound } from "./http/errors.js";
+import { keepRawBody } from "./http/raw-body.js";
 import { createLoginRateLimit, type LoginRateLimitOptions } from "./middleware/login-rate-limit.js";
 import { createRequireRole } from "./middleware/require-role.js";
 import { MANAGER_ONLY, STAFF_ROLES } from "./modules/auth/roles.js";
@@ -12,7 +13,10 @@ import type { ContentService } from "./modules/content/content.service.js";
 import { donationRoutes } from "./modules/donations/donation.routes.js";
 import type { DonationService } from "./modules/donations/donation.service.js";
 import { healthRoutes } from "./modules/health/health.routes.js";
+import type { PaymentEventService } from "./modules/payments/payment-events.service.js";
 import { paymentRoutes } from "./modules/payments/payment.routes.js";
+import { subscriptionRoutes } from "./modules/subscriptions/subscription.routes.js";
+import type { SubscriptionService } from "./modules/subscriptions/subscription.service.js";
 
 export const API_BASE_PATH = "/api/v1";
 
@@ -20,6 +24,10 @@ export interface AppDeps {
   config: AppConfig;
   users: UserStore;
   donations: DonationService;
+  /** Payment webhooks. */
+  paymentEvents: PaymentEventService;
+  /** Monthly donations: cancellation (the renewal job runs from index.ts). */
+  subscriptions: SubscriptionService;
   content: ContentService;
   isDatabaseUp: () => Promise<boolean>;
   /** Overrides the default login rate limits (used by tests). */
@@ -32,6 +40,9 @@ export function createApp(deps: AppDeps) {
   const app = express();
   app.disable("x-powered-by");
   app.set("trust proxy", config.trustProxy);
+  // Viva's webhook events are a few kB with ~90 fields; they also keep the
+  // raw text for the order code. Every other body is small.
+  app.use(`${API_BASE_PATH}/webhooks`, express.json({ limit: "100kb", verify: keepRawBody }));
   app.use(express.json({ limit: "10kb" }));
   app.use(cookieParser());
 
@@ -43,7 +54,8 @@ export function createApp(deps: AppDeps) {
   router.use(healthRoutes(deps.isDatabaseUp));
   router.use(contentRoutes(deps.content));
   router.use(donationRoutes(deps.donations));
-  router.use(paymentRoutes(deps.donations));
+  router.use(subscriptionRoutes(deps.subscriptions));
+  router.use(paymentRoutes(deps.donations, deps.paymentEvents));
 
   router.use(
     "/auth",
