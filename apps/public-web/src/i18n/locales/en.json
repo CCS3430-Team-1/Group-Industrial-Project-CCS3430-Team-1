@@ -99,12 +99,15 @@
     "success": {
       "badge": "Payment confirmed",
       "title": "Thank you for supporting WE LEAD!",
-      "text": "Your generosity directly empowers women and underrepresented groups to build thriving careers in technology."
+      "text": "Your generosity directly empowers women and underrepresented groups to build thriving careers in technology.",
+      "email": "A confirmation is on its way to your email address.",
+      "monthly": "We’ll charge the same amount on the same day each month. Your confirmation email has a link to cancel anytime."
     },
     "failed": {
       "badge": "Transaction declined",
       "title": "Payment could not be completed",
-      "text": "Your card or payment provider declined the transaction. No funds were charged."
+      "text": "Your card or payment provider declined the transaction. No funds were charged.",
+      "help": "You can try again, perhaps with another card or payment method, or donate by bank transfer below. If the problem continues, write to us at {{email}}."
     },
     "cancelled": {
       "badge": "Checkout cancelled",
@@ -114,6 +117,24 @@
     "pending": {
       "title": "Confirming your donation…",
       "text": "This usually takes a few seconds. Please keep this page open."
+    },
+    "slow": {
+      "title": "Still confirming your donation",
+      "text": "This is taking longer than usual. If your payment went through, you’ll get a confirmation email shortly, so it’s safe to close this page.",
+      "retry": "Check again"
+    },
+    "unknown": {
+      "title": "We couldn’t find this donation",
+      "text": "If you completed a payment, you’ll receive a confirmation email. Otherwise, please start again from the donation form."
+    },
+    "error": {
+      "title": "We couldn’t check your donation",
+      "text": "Check your internet connection and try again. If your payment went through, you’ll still receive a confirmation email.",
+      "retry": "Try again"
+    },
+    "summary": {
+      "oneOff": "One-off donation of {{amount}}",
+      "monthly": "Monthly donation of {{amount}}"
     },
     "actions": {
       "backToSite": "Return to joinwelead.org",

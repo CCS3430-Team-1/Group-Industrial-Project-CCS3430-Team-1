@@ -14,10 +14,13 @@ export function BankTransfer({
   id,
   state,
   onRetry,
+  titleAs: Title = "h3",
 }: {
   id: string;
   state: ContentState;
   onRetry: () => void;
+  /** Heading level that fits where the section sits. */
+  titleAs?: "h2" | "h3";
 }) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
@@ -64,9 +67,9 @@ export function BankTransfer({
 
   return (
     <section id={id} className="bank-transfer" aria-labelledby={`${id}-title`}>
-      <h3 id={`${id}-title`} className="bank-transfer__title">
+      <Title id={`${id}-title`} className="bank-transfer__title">
         {t("donation.bank.title")}
-      </h3>
+      </Title>
       {body}
     </section>
   );

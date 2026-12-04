@@ -23,8 +23,9 @@ describe("routing", () => {
     [paths.thankYou, "Thank you for supporting WE LEAD!"],
     [paths.failed, "Payment could not be completed"],
     [paths.cancelled, "Donation cancelled"],
-    [paths.vivaSuccess, "Confirming your donation…"],
-    [paths.vivaFailure, "Confirming your donation…"],
+    [`${paths.vivaSuccess}?t=abc&s=1234567890123456`, "Confirming your donation…"],
+    [`${paths.vivaFailure}?s=1234567890123456`, "Confirming your donation…"],
+    [paths.vivaSuccess, "We couldn’t find this donation"],
     [`${paths.stubReturn}?ref=abc&s=1234567890123456`, "Confirming your donation…"],
     ["/no-such-page", "Page not found"],
   ])("%s shows “%s”", (path, title) => {

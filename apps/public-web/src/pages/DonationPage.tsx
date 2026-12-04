@@ -1,7 +1,8 @@
 import { useTranslation } from "react-i18next";
+import { useLocation } from "react-router";
 import type { Locale } from "../api/client";
 import mark from "../assets/welead-mark.png";
-import { DonationForm } from "../donation/DonationForm";
+import { DonationForm, type DonationPrefill } from "../donation/DonationForm";
 import { WhyDonate } from "../donation/WhyDonate";
 import { usePageContent } from "../donation/usePageContent";
 
@@ -10,6 +11,8 @@ export function DonationPage() {
   const { t, i18n } = useTranslation();
   const locale: Locale = i18n.resolvedLanguage === "el" ? "el" : "en";
   const { state, retry } = usePageContent(locale);
+  // "Try payment again" on the failed and cancelled pages hands over the amount and frequency.
+  const prefill = (useLocation().state as { prefill?: DonationPrefill } | null)?.prefill;
 
   return (
     <>
@@ -38,7 +41,7 @@ export function DonationPage() {
           </div>
         </section>
 
-        <DonationForm locale={locale} content={state} onRetryContent={retry} />
+        <DonationForm locale={locale} content={state} onRetryContent={retry} prefill={prefill} />
       </div>
     </>
   );

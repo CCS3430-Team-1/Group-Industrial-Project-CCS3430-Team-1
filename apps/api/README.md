@@ -90,8 +90,7 @@ Stripe means adding `src/providers/stripe` and one line there.
 | `STUB_CHECKOUT_URL` | Stub only: where the browser is sent, as `?ref=<ref>&s=<orderCode>`. Default `http://localhost:5173/donation/result`. |
 
 Set up the payment source in the Viva demo dashboard with the public app's domain, and success and
-failure pages that lead to the result page (for example `/donation/success` and `/donation/failure`;
-the front end decides the paths in T17). Demo cards for testing are listed in Viva's developer docs.
+failure pages `/donation/success` and `/donation/failure` (the public app's return pages, T17). Demo cards for testing are listed in Viva's developer docs.
 
 The stub makes no network call and invents a 16-digit order code, so the whole flow, including
 `POST /payments/return`, works locally without Viva credentials.

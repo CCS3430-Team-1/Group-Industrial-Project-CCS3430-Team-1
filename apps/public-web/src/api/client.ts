@@ -5,6 +5,8 @@ export type PageContent = components["schemas"]["PageContent"];
 export type DonationCreate = components["schemas"]["DonationCreate"];
 export type DonationCheckout = components["schemas"]["DonationCheckout"];
 export type DonationType = components["schemas"]["DonationType"];
+export type DonationStatusView = components["schemas"]["DonationStatusView"];
+export type PaymentReturn = components["schemas"]["PaymentReturn"];
 export type Locale = components["schemas"]["Locale"];
 type ErrorBody = components["schemas"]["Error"];
 
@@ -63,4 +65,17 @@ export function createDonation(donation: DonationCreate): Promise<DonationChecko
     method: "POST",
     body: JSON.stringify(donation),
   });
+}
+
+/** Tells the API which return URL the provider sent the donor to. `failure` cancels a still-pending donation. */
+export function reportPaymentReturn(body: PaymentReturn, signal?: AbortSignal): Promise<DonationStatusView> {
+  return request<DonationStatusView>("/payments/return", {
+    method: "POST",
+    body: JSON.stringify(body),
+    signal,
+  });
+}
+
+export function getDonationStatus(ref: string, signal?: AbortSignal): Promise<DonationStatusView> {
+  return request<DonationStatusView>(`/donations/${encodeURIComponent(ref)}/status`, { signal });
 }

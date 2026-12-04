@@ -282,6 +282,40 @@ a.wl-btn {
   color: var(--wl-color-tertiary);
 }
 
+.result__summary {
+  font-size: var(--wl-text-md);
+  font-weight: 600;
+}
+
+.result__notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wl-space-2);
+  max-width: var(--page-text-max);
+  padding: 0;
+  font-size: var(--wl-text-sm);
+  color: var(--wl-color-tertiary);
+  list-style: none;
+}
+
+/* The IBAN alternative sits on a yellow card, as on the donation form. */
+.result__bank {
+  width: 100%;
+  max-width: 36rem;
+  margin-top: var(--wl-space-8);
+  padding: var(--wl-space-6);
+  border-radius: var(--wl-radius-md);
+  background: var(--wl-color-secondary);
+  color: var(--wl-color-text-on-secondary);
+  text-align: left;
+}
+
+.result__bank .bank-transfer {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
 .result__actions {
   display: flex;
   flex-wrap: wrap;
@@ -585,7 +619,7 @@ a.wl-btn {
 .bank-transfer__iban {
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
-  word-break: break-all;
+  overflow-wrap: anywhere;
 }
 
 .bank-transfer__status:empty {

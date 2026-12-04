@@ -33,6 +33,8 @@ export default tseslint.config(
               "aria-hidden", "focusable", "inputMode", "autoComplete", "name", "value",
               // @welead/ui option props
               "variant", "tone", "size", "maxWidth", "gap", "direction", "align", "justify",
+              // This app's option props: the return URL's outcome, a heading level
+              "result", "titleAs",
             ],
           },
         },
