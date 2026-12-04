@@ -21,15 +21,78 @@
     },
     "eyebrow": "Why support us",
     "title": "Empowering women to lead in tech.",
-    "form": {
-      "badge": "Secure donation",
-      "title": "Support our work"
+    "content": {
+      "loading": "Loading…",
+      "error": "We couldn’t load this part of the page.",
+      "retry": "Try again",
+      "impactTitle": "Our impact",
+      "tagline": "Building the future together",
+      "learnMore": "Learn more about WE LEAD"
     },
     "security": {
       "title": "Security and privacy",
       "processing": "Secure processing: payments are handled entirely by a certified payment provider.",
       "noCardData": "No card storage: your card details never reach our servers.",
       "privacy": "Full privacy: donations are private and never published in a public donor list."
+    },
+    "form": {
+      "badge": "Secure donation",
+      "title": "Support our work",
+      "frequency": {
+        "legend": "How often",
+        "oneOff": "One-off",
+        "monthly": "Monthly",
+        "monthlyNote": "We’ll charge this amount on the same day each month. You can cancel anytime with the link in your confirmation email."
+      },
+      "amount": {
+        "legend": "Amount",
+        "other": "Other amount",
+        "otherHint": "Any amount from €5 to €10,000."
+      },
+      "name": {
+        "label": "Full name"
+      },
+      "email": {
+        "label": "Email address",
+        "hint": "We’ll send your confirmation here."
+      },
+      "newsletter": "Keep me updated about WE LEAD’s news and programs.",
+      "submit": "Donate",
+      "submitAmount": "Donate {{amount}}",
+      "submitMonthly": "Donate {{amount}} a month",
+      "submitting": "Taking you to secure checkout…",
+      "checkoutNote": "You’ll pay on our payment provider’s secure page by card, Apple Pay, Google Pay or IRIS."
+    },
+    "errors": {
+      "summaryTitle": "Please check the following:",
+      "amount": {
+        "required": "Choose an amount or enter your own.",
+        "format": "Enter an amount in euros, like 25 or 25.50.",
+        "min": "The smallest donation is €5.",
+        "max": "The largest online donation is €10,000. For more, please use a bank transfer."
+      },
+      "name": {
+        "required": "Enter your full name.",
+        "short": "Enter at least 2 characters.",
+        "long": "Use at most 120 characters."
+      },
+      "email": {
+        "required": "Enter your email address.",
+        "invalid": "Enter an email address like name@example.com.",
+        "long": "Use at most 254 characters."
+      },
+      "provider": "Our payment provider isn’t responding right now. Nothing has been charged. Please try again in a moment.",
+      "network": "We couldn’t connect. Check your internet connection and try again.",
+      "generic": "Something went wrong on our side. Nothing has been charged. Please try again."
+    },
+    "bank": {
+      "toggle": "Prefer a bank transfer? (IBAN)",
+      "title": "Donate by bank transfer",
+      "ibanLabel": "IBAN",
+      "holderLabel": "Account holder",
+      "copy": "Copy IBAN",
+      "copied": "IBAN copied",
+      "note": "Please add your name to the transfer details, and email the transaction details to {{email}} so we can send you a receipt."
     }
   },
   "result": {

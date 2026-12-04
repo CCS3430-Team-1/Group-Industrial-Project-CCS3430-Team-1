@@ -30,7 +30,7 @@ export default tseslint.config(
               "to", "href", "src", "rel", "target", "lang", "role", "path", "element",
               "viewBox", "fill", "stroke", "strokeWidth", "strokeLinecap", "strokeLinejoin",
               "d", "cx", "cy", "r", "x1", "x2", "y1", "y2", "points", "xmlns",
-              "aria-hidden", "focusable",
+              "aria-hidden", "focusable", "inputMode", "autoComplete", "name", "value",
               // @welead/ui option props
               "variant", "tone", "size", "maxWidth", "gap", "direction", "align", "justify",
             ],
