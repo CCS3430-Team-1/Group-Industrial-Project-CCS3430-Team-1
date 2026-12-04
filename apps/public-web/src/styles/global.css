@@ -1,0 +1,313 @@
+/*
+ * Public-app styles on top of @welead/ui (brand tokens --wl-*, base and
+ * components). Layout from the Figma design (T05, #16): light header, green
+ * main area, yellow footer band.
+ */
+:root {
+  --page-display: clamp(2rem, 1.4rem + 2.4vw, 2.75rem);
+  --page-text-max: 40rem;
+  --page-space-16: 4rem;
+}
+
+h1,
+h2,
+p,
+figure,
+blockquote,
+ul {
+  margin: 0;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+.container {
+  width: 100%;
+  max-width: var(--wl-container-lg);
+  margin-inline: auto;
+  padding-inline: var(--wl-space-4);
+}
+
+@media (min-width: 48rem) {
+  .container {
+    padding-inline: var(--wl-space-8);
+  }
+}
+
+/* Page frame: header and footer line up with .container */
+.site .wl-header__inner,
+.site .wl-footer__inner {
+  max-width: var(--wl-container-lg);
+  padding-inline: var(--wl-space-4);
+}
+
+@media (min-width: 48rem) {
+  .site .wl-header__inner,
+  .site .wl-footer__inner {
+    padding-inline: var(--wl-space-8);
+  }
+}
+
+.site .wl-header__inner {
+  min-height: 4rem;
+  padding-block: var(--wl-space-2);
+}
+
+.site-header {
+  background-color: var(--wl-color-bg);
+}
+
+.site-header__logo img {
+  height: 24px;
+  width: auto;
+}
+
+.site-header__link {
+  font-size: var(--wl-text-sm);
+  font-weight: 600;
+}
+
+.site .wl-header__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--wl-space-4);
+}
+
+.site .wl-page__main {
+  padding: 0 0 var(--page-space-16);
+  background-color: var(--wl-color-primary);
+  color: var(--wl-color-text-on-primary);
+}
+
+.site .wl-page__main a {
+  color: inherit;
+}
+
+.site .wl-page__main :focus-visible {
+  outline-color: var(--wl-color-secondary);
+}
+
+.site-footer.wl-footer {
+  border-top: 0;
+  background-color: var(--wl-color-secondary);
+  color: var(--wl-color-text-on-secondary);
+}
+
+.site-footer .wl-footer__inner {
+  padding-block: var(--wl-space-6);
+}
+
+.language-switcher {
+  display: flex;
+  gap: var(--wl-space-1);
+}
+
+.language-switcher__option {
+  min-height: 2.75rem;
+  padding: 0 var(--wl-space-3);
+  border: 1px solid var(--wl-color-border);
+  border-radius: var(--wl-radius-sm);
+  background: var(--wl-color-surface);
+  color: var(--wl-color-primary);
+  font-size: var(--wl-text-sm);
+  cursor: pointer;
+}
+
+.language-switcher__option[aria-pressed="true"] {
+  background: var(--wl-color-primary);
+  border-color: var(--wl-color-primary);
+  color: var(--wl-color-text-on-primary);
+}
+
+/* Shared bits */
+.eyebrow {
+  font-size: var(--wl-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.display {
+  margin-top: var(--wl-space-2);
+  font-size: var(--page-display);
+  font-weight: 700;
+  line-height: var(--wl-leading-tight);
+  text-wrap: balance;
+}
+
+.wl-badge.badge--dark {
+  background-color: var(--wl-color-primary);
+  border-color: var(--wl-color-primary);
+  color: var(--wl-color-text-on-primary);
+}
+
+.brand-mark {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--wl-radius-md);
+}
+
+a.wl-btn {
+  text-decoration: none;
+}
+
+.site .wl-page__main a.wl-btn--secondary {
+  color: var(--wl-color-text-on-secondary);
+}
+
+.text-link {
+  font-size: var(--wl-text-sm);
+  font-weight: 600;
+  text-underline-offset: 4px;
+}
+
+/* Donation page */
+.quote-banner {
+  padding-top: var(--wl-space-8);
+}
+
+.quote-banner__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--wl-space-3);
+  max-width: 56rem;
+  padding: var(--wl-space-8) var(--wl-space-6);
+  background: var(--wl-color-secondary);
+  color: var(--wl-color-text-on-secondary);
+  text-align: center;
+  clip-path: polygon(
+    0 1.5rem, 1.5rem 1.5rem, 1.5rem 0, calc(100% - 1.5rem) 0, calc(100% - 1.5rem) 1.5rem,
+    100% 1.5rem, 100% 100%, 0 100%
+  );
+}
+
+.quote-banner__text {
+  max-width: var(--page-text-max);
+  font-size: var(--wl-text-xl);
+  font-weight: 600;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+.quote-banner__author {
+  font-size: var(--wl-text-xs);
+}
+
+.quote-banner__author::before {
+  content: "– ";
+}
+
+.donation-layout {
+  display: grid;
+  gap: var(--wl-space-12);
+  padding-top: var(--wl-space-12);
+}
+
+@media (min-width: 64rem) {
+  .donation-layout {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+
+.security-note {
+  margin-top: var(--wl-space-8);
+  font-size: var(--wl-text-xs);
+  color: var(--wl-color-tertiary);
+}
+
+.security-note__title {
+  font-size: var(--wl-text-xs);
+  font-weight: 600;
+}
+
+.security-note ul {
+  margin-top: var(--wl-space-2);
+  padding-left: var(--wl-space-4);
+}
+
+.donation-card {
+  padding: var(--wl-space-6);
+  border-radius: var(--wl-radius-md);
+  background: var(--wl-color-secondary);
+  color: var(--wl-color-text-on-secondary);
+}
+
+@media (min-width: 48rem) {
+  .donation-card {
+    padding: var(--wl-space-8);
+  }
+}
+
+.donation-card__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--wl-space-4);
+}
+
+.donation-card__title {
+  margin-top: var(--wl-space-2);
+  font-size: var(--wl-text-xl);
+  font-weight: 700;
+}
+
+/* Result pages */
+.result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--wl-space-4);
+  max-width: 44rem;
+  padding-top: var(--wl-space-12);
+  text-align: center;
+}
+
+.status-icon {
+  color: var(--wl-color-secondary);
+}
+
+.result__title {
+  font-size: var(--wl-text-2xl);
+  font-weight: 700;
+  line-height: var(--wl-leading-tight);
+  text-wrap: balance;
+}
+
+.result__text {
+  max-width: var(--page-text-max);
+  font-size: var(--wl-text-sm);
+  color: var(--wl-color-tertiary);
+}
+
+.result__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--wl-space-4) var(--wl-space-12);
+  margin-top: var(--wl-space-6);
+}
+
+.spinner {
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 3px solid rgb(255 207 7 / 0.3);
+  border-top-color: var(--wl-color-secondary);
+  border-radius: 50%;
+  animation: spin 900ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
