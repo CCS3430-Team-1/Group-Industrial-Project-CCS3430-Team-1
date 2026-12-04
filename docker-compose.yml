@@ -21,7 +21,10 @@ services:
       - "3000:3000"
     environment:
       PORT: 3000
-      DATABASE_URL: postgresql://welead:password@localhost:5432/welead_donations
+      DATABASE_URL: postgresql://${POSTGRES_USER:-welead}:${POSTGRES_PASSWORD:-password}@db:5432/${POSTGRES_DB:-welead_donations}
+      # Local default only. The demo host (T25) must set its own JWT_SECRET.
+      JWT_SECRET: ${JWT_SECRET:-local-dev-only-secret-change-me-0123456789}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
     depends_on:
       - db
 
