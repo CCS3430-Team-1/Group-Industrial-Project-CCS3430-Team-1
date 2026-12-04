@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="WE LEAD Donation Platform">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0d261b" />
+      <stop offset="55%" stop-color="#143727" />
+      <stop offset="100%" stop-color="#1d4d37" />
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffcf07" />
+      <stop offset="100%" stop-color="#ffe15c" />
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#ffffff" stroke-opacity="0.045" stroke-width="1" />
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="320" rx="20" fill="url(#bg)" />
+  <rect width="1200" height="320" rx="20" fill="url(#grid)" />
+
+  <!-- Decorative geometric accents -->
+  <circle cx="1060" cy="60" r="150" fill="#ffcf07" fill-opacity="0.10" />
+  <circle cx="1120" cy="260" r="110" fill="#ffcf07" fill-opacity="0.07" />
+  <rect x="64" y="54" width="10" height="212" rx="5" fill="url(#accent)" />
+
+  <!-- Pill badge -->
+  <rect x="102" y="56" width="234" height="32" rx="16" fill="#ffcf07" fill-opacity="0.16" stroke="#ffcf07" stroke-opacity="0.55" />
+  <text x="219" y="77" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" letter-spacing="1.2" fill="#ffcf07">
+    JOINWELEAD.ORG · CCS3430
+  </text>
+
+  <!-- Title -->
+  <text x="102" y="152" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="52" font-weight="800" letter-spacing="-0.8" fill="#ffffff">
+    WE LEAD Donation Platform
+  </text>
+
+  <!-- Subtitle -->
+  <text x="102" y="196" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="21" font-weight="400" fill="#d9e5de">
+    One-off &amp; monthly donations, Viva Smart Checkout, automated receipts, and staff reporting.
+  </text>
+
+  <!-- Bottom capability chips -->
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600">
+    <rect x="102" y="228" width="154" height="36" rx="10" fill="#ffffff" fill-opacity="0.10" stroke="#ffffff" stroke-opacity="0.18" />
+    <text x="179" y="251" text-anchor="middle" fill="#ffffff">React 19 + Vite</text>
+
+    <rect x="270" y="228" width="172" height="36" rx="10" fill="#ffffff" fill-opacity="0.10" stroke="#ffffff" stroke-opacity="0.18" />
+    <text x="356" y="251" text-anchor="middle" fill="#ffffff">Express + Prisma</text>
+
+    <rect x="456" y="228" width="184" height="36" rx="10" fill="#ffffff" fill-opacity="0.10" stroke="#ffffff" stroke-opacity="0.18" />
+    <text x="548" y="251" text-anchor="middle" fill="#ffffff">Viva Smart Checkout</text>
+
+    <rect x="654" y="228" width="144" height="36" rx="10" fill="#ffffff" fill-opacity="0.10" stroke="#ffffff" stroke-opacity="0.18" />
+    <text x="726" y="251" text-anchor="middle" fill="#ffffff">OpenAPI 3.1</text>
+
+    <rect x="812" y="228" width="132" height="36" rx="10" fill="#ffcf07" />
+    <text x="878" y="251" text-anchor="middle" fill="#143727">@welead/ui</text>
+  </g>
+</svg>
