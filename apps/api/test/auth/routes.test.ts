@@ -11,6 +11,7 @@ import {
   TEST_SECRET,
   testConfig,
 } from "../helpers/auth.js";
+import { publicTestDeps } from "../helpers/fakes.js";
 
 let store: MemoryUserStore;
 let app: ReturnType<typeof createApp>;
@@ -21,7 +22,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   // A fresh app per test also resets the in-memory rate limit counters.
-  app = createApp({ config: testConfig, users: store });
+  app = createApp({ config: testConfig, users: store, ...publicTestDeps().deps });
 });
 
 function sessionCookie(userId: string, role: "MANAGER" | "REPORTER") {

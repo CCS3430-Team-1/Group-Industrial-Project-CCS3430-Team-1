@@ -1,0 +1,82 @@
+import { describe, expect, it } from "vitest";
+import { donationCreateSchema, donationRefSchema } from "../src/modules/donations/donation.schema.js";
+import { newDonationRef } from "../src/modules/donations/donation.service.js";
+import { schemaValidator, spec } from "./helpers/openapi.js";
+
+/**
+ * Keeps the API's validation in step with openapi/openapi.yaml: the zod
+ * schema and the contract's DonationCreate must accept and reject the same
+ * bodies, and every implemented endpoint must be in the contract.
+ */
+
+const base = { amountCents: 2000, type: "ONE_OFF", fullName: "Maria Papadopoulou", email: "maria@example.com" };
+
+const bodies: [string, unknown][] = [
+  ["minimal valid body", base],
+  ["all fields", { ...base, type: "MONTHLY", newsletterOptIn: true, locale: "el" }],
+  ["minimum amount", { ...base, amountCents: 500 }],
+  ["maximum amount", { ...base, amountCents: 1_000_000 }],
+  ["amount too low", { ...base, amountCents: 499 }],
+  ["amount too high", { ...base, amountCents: 1_000_001 }],
+  ["fractional amount", { ...base, amountCents: 1999.5 }],
+  ["string amount", { ...base, amountCents: "2000" }],
+  ["unknown type", { ...base, type: "YEARLY" }],
+  ["lower-case type", { ...base, type: "monthly" }],
+  ["2-character name", { ...base, fullName: "Al" }],
+  ["1-character name", { ...base, fullName: "A" }],
+  ["120-character name", { ...base, fullName: "A".repeat(120) }],
+  ["121-character name", { ...base, fullName: "A".repeat(121) }],
+  ["e-mail without @", { ...base, email: "maria.example.com" }],
+  ["e-mail without domain", { ...base, email: "maria@" }],
+  ["e-mail over 254 characters", { ...base, email: `${"m".repeat(64)}@${"a".repeat(186)}.com` }],
+  ["opt-in not boolean", { ...base, newsletterOptIn: "true" }],
+  ["unsupported locale", { ...base, locale: "de" }],
+  ["extra property", { ...base, campaign: "xmas" }],
+  ["missing amount", { type: "ONE_OFF", fullName: "Maria", email: "maria@example.com" }],
+  ["missing type", { amountCents: 2000, fullName: "Maria", email: "maria@example.com" }],
+  ["missing name", { amountCents: 2000, type: "ONE_OFF", email: "maria@example.com" }],
+  ["missing e-mail", { amountCents: 2000, type: "ONE_OFF", fullName: "Maria" }],
+  ["array body", [base]],
+  ["null body", null],
+];
+
+describe("DonationCreate matches the contract", () => {
+  const contract = schemaValidator("DonationCreate");
+
+  it.each(bodies)("%s", (_name, body) => {
+    expect(donationCreateSchema.safeParse(body).success).toBe(contract(body));
+  });
+});
+
+describe("DonationRef matches the contract", () => {
+  const contract = schemaValidator("DonationRef");
+
+  it("generated refs are valid", () => {
+    for (let i = 0; i < 200; i++) {
+      const ref = newDonationRef();
+      expect(contract(ref)).toBe(true);
+      expect(donationRefSchema.safeParse(ref).success).toBe(true);
+    }
+  });
+
+  it.each(["WL-SEED-0001", "d_8fK2xQ9mLp3T", "short", "has space in it", "x".repeat(33)])("%s", (ref) => {
+    expect(donationRefSchema.safeParse(ref).success).toBe(contract(ref));
+  });
+});
+
+describe("implemented endpoints are in the contract", () => {
+  const implemented: [path: string, method: string, statuses: string[]][] = [
+    ["/content", "get", ["200", "400", "500"]],
+    ["/donations", "post", ["201", "400", "502"]],
+    ["/donations/{ref}/status", "get", ["200", "404"]],
+    ["/health", "get", ["200", "503"]],
+  ];
+
+  it.each(implemented)("%s %s", (path, method, statuses) => {
+    const operation = spec.paths[path]?.[method] as { responses: Record<string, unknown> } | undefined;
+    expect(operation, `${method.toUpperCase()} ${path} missing from openapi.yaml`).toBeDefined();
+    for (const status of statuses) {
+      expect(Object.keys(operation!.responses)).toContain(status);
+    }
+  });
+});

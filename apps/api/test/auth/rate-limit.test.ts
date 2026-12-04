@@ -2,6 +2,7 @@ import request from "supertest";
 import { beforeAll, describe, expect, it } from "vitest";
 import { createApp } from "../../src/app.js";
 import { MemoryUserStore, PASSWORD, testConfig } from "../helpers/auth.js";
+import { publicTestDeps } from "../helpers/fakes.js";
 
 let store: MemoryUserStore;
 
@@ -13,6 +14,7 @@ function appWithLimits(perIp: number, perEmail: number) {
   return createApp({
     config: testConfig,
     users: store,
+    ...publicTestDeps().deps,
     loginRateLimit: { windowMs: 60_000, perIp, perEmail },
   });
 }

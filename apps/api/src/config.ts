@@ -9,6 +9,10 @@ export interface AppConfig {
   port: number;
   /** Value for Express "trust proxy": number of proxy hops in front of the API (0 = none). */
   trustProxy: number;
+  /** NODE_ENV=production. */
+  production: boolean;
+  /** Where the development stub payment provider sends the browser instead of a real checkout. */
+  stubCheckoutUrl: string;
   auth: AuthConfig;
 }
 
@@ -23,6 +27,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   return {
     port: Number(env.PORT ?? 3000),
     trustProxy: Number(env.TRUST_PROXY ?? 0),
+    production: env.NODE_ENV === "production",
+    stubCheckoutUrl: env.STUB_CHECKOUT_URL ?? "http://localhost:5173/donation/result",
     auth: {
       jwtSecret,
       cookieSecure: env.COOKIE_SECURE !== "false",

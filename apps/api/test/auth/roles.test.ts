@@ -8,6 +8,7 @@ import { createRequireRole } from "../../src/middleware/require-role.js";
 import { MANAGER_ONLY, STAFF_ROLES } from "../../src/modules/auth/roles.js";
 import { signSession } from "../../src/modules/auth/session.js";
 import { MANAGER_ID, MemoryUserStore, REPORTER_ID, TEST_SECRET, testConfig } from "../helpers/auth.js";
+import { publicTestDeps } from "../helpers/fakes.js";
 
 let store: MemoryUserStore;
 let managerCookie: string;
@@ -63,7 +64,7 @@ describe("requireRole", () => {
 });
 
 describe("area guards in the app", () => {
-  const app = () => createApp({ config: testConfig, users: store });
+  const app = () => createApp({ config: testConfig, users: store, ...publicTestDeps().deps });
 
   it.each([
     ["/api/v1/admin/donations", undefined, 401],

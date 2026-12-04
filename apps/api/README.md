@@ -40,3 +40,18 @@ For a single route elsewhere, use `requireRole([...])` directly. It answers `401
 a valid session and `403 FORBIDDEN` for the wrong role, and sets `req.user` (`{ id, email, role }`).
 The user is re-read from the database on every request, so deactivating an account takes effect
 at once.
+
+## Donations and page content (T10)
+
+- `POST /api/v1/donations` validates the donor input (zod, mirrors `DonationCreate`), saves the donor
+  (one per e-mail, case-insensitive; an unticked box never withdraws an earlier opt-in) and a
+  `PENDING` donation, then asks the payment provider for a checkout URL. Provider down → `502`, the
+  donation stays `PENDING`.
+- `GET /api/v1/donations/{ref}/status` returns status, type and amount, no personal data.
+- `GET /api/v1/content?locale=en|el` serves the why-donate text, impact numbers, IBAN and account
+  holder from `content_blocks`; a block missing in Greek falls back to English.
+- Payments go through `src/providers/payment-provider.ts`. Until Viva lands (T11) a development-only
+  stub sends the browser to `STUB_CHECKOUT_URL?ref=<ref>` (default
+  `http://localhost:5173/donation/result`); the API refuses to start with it when `NODE_ENV=production`.
+- Tests check every response against `openapi/openapi.yaml`. Repository tests run on real
+  PostgreSQL through PGlite (in process), so they need no Docker.

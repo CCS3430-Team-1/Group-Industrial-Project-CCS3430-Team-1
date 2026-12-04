@@ -8,6 +8,8 @@ export const PASSWORD = "Correct-Horse-9";
 export const testConfig: AppConfig = {
   port: 0,
   trustProxy: 0,
+  production: false,
+  stubCheckoutUrl: "http://localhost:5173/donation/result",
   auth: { jwtSecret: TEST_SECRET, cookieSecure: true },
 };
 

@@ -7,14 +7,25 @@ import { createRequireRole } from "./middleware/require-role.js";
 import { MANAGER_ONLY, STAFF_ROLES } from "./modules/auth/roles.js";
 import { authRoutes } from "./modules/auth/routes.js";
 import type { UserStore } from "./modules/auth/user-store.js";
+import { contentRoutes } from "./modules/content/content.routes.js";
+import type { ContentService } from "./modules/content/content.service.js";
+import { donationRoutes } from "./modules/donations/donation.routes.js";
+import type { DonationService } from "./modules/donations/donation.service.js";
+import { healthRoutes } from "./modules/health/health.routes.js";
+
+export const API_BASE_PATH = "/api/v1";
 
 export interface AppDeps {
   config: AppConfig;
   users: UserStore;
+  donations: DonationService;
+  content: ContentService;
+  isDatabaseUp: () => Promise<boolean>;
   /** Overrides the default login rate limits (used by tests). */
   loginRateLimit?: LoginRateLimitOptions;
 }
 
+/** Builds the Express app. Dependencies are passed in so tests can use fakes. */
 export function createApp(deps: AppDeps) {
   const { config, users } = deps;
   const app = express();
@@ -27,9 +38,10 @@ export function createApp(deps: AppDeps) {
 
   const router = Router();
 
-  router.get("/health", (_req, res) => {
-    res.json({ status: "ok" });
-  });
+  // Public endpoints.
+  router.use(healthRoutes(deps.isDatabaseUp));
+  router.use(contentRoutes(deps.content));
+  router.use(donationRoutes(deps.donations));
 
   router.use(
     "/auth",
@@ -49,7 +61,7 @@ export function createApp(deps: AppDeps) {
   router.use("/admin", requireRole(MANAGER_ONLY));
   router.use("/reports", requireRole(STAFF_ROLES));
 
-  app.use("/api/v1", router);
+  app.use(API_BASE_PATH, router);
   app.use(notFound);
   app.use(errorHandler);
   return app;
