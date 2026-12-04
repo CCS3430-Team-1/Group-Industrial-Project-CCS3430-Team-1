@@ -31,6 +31,10 @@ services:
       VIVA_CLIENT_ID: ${VIVA_CLIENT_ID:-}
       VIVA_CLIENT_SECRET: ${VIVA_CLIENT_SECRET:-}
       VIVA_SOURCE_CODE: ${VIVA_SOURCE_CODE:-}
+      VIVA_MERCHANT_ID: ${VIVA_MERCHANT_ID:-}
+      VIVA_API_KEY: ${VIVA_API_KEY:-}
+      # Monthly renewal job (apps/api/README.md, "Webhooks and monthly donations").
+      RENEWALS_ENABLED: ${RENEWALS_ENABLED:-true}
     depends_on:
       - db
 

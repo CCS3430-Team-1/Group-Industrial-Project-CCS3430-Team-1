@@ -24,7 +24,7 @@ Table subscriptions {
   amount_cents integer [not null, note: 'CHECK between 500 and 1000000']
   currency "char(3)" [not null, note: 'CHECK = EUR']
   billing_interval text [not null, note: 'CHECK in monthly']
-  status text [not null, note: 'CHECK in active, cancelled']
+  status text [not null, note: 'CHECK in active, cancelled, failed (failed = stopped after 3 declined renewals)']
   initial_transaction_id text
   next_charge_on date
   cancel_token_hash text

@@ -5,6 +5,8 @@ import {
   paymentReturnSchema,
 } from "../src/modules/donations/donation.schema.js";
 import { newDonationRef } from "../src/modules/donations/donation.service.js";
+import { newCancelToken } from "../src/modules/subscriptions/cancel-token.js";
+import { subscriptionCancelSchema } from "../src/modules/subscriptions/subscription.schema.js";
 import { schemaValidator, spec } from "./helpers/openapi.js";
 
 /**
@@ -91,6 +93,25 @@ describe("PaymentReturn matches the contract", () => {
   });
 });
 
+describe("SubscriptionCancel matches the contract", () => {
+  const contract = schemaValidator("SubscriptionCancel");
+  const bodies: [string, unknown][] = [
+    ["generated token", { token: newCancelToken() }],
+    ["32 characters", { token: "x".repeat(32) }],
+    ["128 characters", { token: "x".repeat(128) }],
+    ["31 characters", { token: "x".repeat(31) }],
+    ["129 characters", { token: "x".repeat(129) }],
+    ["numeric token", { token: 1 }],
+    ["missing token", {}],
+    ["extra property", { token: "x".repeat(43), ref: "d_x" }],
+    ["null body", null],
+  ];
+
+  it.each(bodies)("%s", (_name, body) => {
+    expect(subscriptionCancelSchema.safeParse(body).success).toBe(contract(body));
+  });
+});
+
 describe("implemented endpoints are in the contract", () => {
   const implemented: [path: string, method: string, statuses: string[]][] = [
     ["/content", "get", ["200", "400", "500"]],
@@ -98,6 +119,9 @@ describe("implemented endpoints are in the contract", () => {
     ["/donations/{ref}/status", "get", ["200", "404"]],
     ["/health", "get", ["200", "503"]],
     ["/payments/return", "post", ["200", "400", "404"]],
+    ["/subscriptions/cancel", "post", ["200", "400", "404"]],
+    ["/webhooks/viva", "get", ["200"]],
+    ["/webhooks/viva", "post", ["200", "400", "500"]],
   ];
 
   it.each(implemented)("%s %s", (path, method, statuses) => {

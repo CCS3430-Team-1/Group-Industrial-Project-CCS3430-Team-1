@@ -8,6 +8,8 @@ const vivaEnv = {
   VIVA_CLIENT_ID: "client-id",
   VIVA_CLIENT_SECRET: "client-secret",
   VIVA_SOURCE_CODE: "1234",
+  VIVA_MERCHANT_ID: "merchant-id",
+  VIVA_API_KEY: "api-key",
 };
 
 describe("loadPaymentConfig", () => {
@@ -22,10 +24,18 @@ describe("loadPaymentConfig", () => {
     const config = loadPaymentConfig(vivaEnv, false);
     expect(config).toEqual({
       provider: "viva",
-      viva: { environment: "demo", clientId: "client-id", clientSecret: "client-secret", sourceCode: "1234" },
+      viva: {
+        environment: "demo",
+        clientId: "client-id",
+        clientSecret: "client-secret",
+        sourceCode: "1234",
+        merchantId: "merchant-id",
+        apiKey: "api-key",
+      },
     });
     expect(describePaymentConfig(config)).toBe("Payments: Viva (demo, test mode).");
     expect(describePaymentConfig(config)).not.toContain("client-secret");
+    expect(describePaymentConfig(config)).not.toContain("api-key");
   });
 
   it("accepts the live environment", () => {
@@ -33,12 +43,15 @@ describe("loadPaymentConfig", () => {
   });
 
   it("defaults to Viva in production and refuses the stub there", () => {
-    expect(() => loadPaymentConfig({}, true)).toThrow("PAYMENT_PROVIDER=viva needs VIVA_CLIENT_ID, VIVA_CLIENT_SECRET, VIVA_SOURCE_CODE.");
+    expect(() => loadPaymentConfig({}, true)).toThrow(
+      "PAYMENT_PROVIDER=viva needs VIVA_CLIENT_ID, VIVA_CLIENT_SECRET, VIVA_SOURCE_CODE, VIVA_MERCHANT_ID, VIVA_API_KEY.",
+    );
     expect(() => loadPaymentConfig({ PAYMENT_PROVIDER: "stub" }, true)).toThrow("development-only");
   });
 
   it("names missing or blank Viva settings", () => {
     expect(() => loadPaymentConfig({ ...vivaEnv, VIVA_SOURCE_CODE: " " }, false)).toThrow("needs VIVA_SOURCE_CODE.");
+    expect(() => loadPaymentConfig({ ...vivaEnv, VIVA_API_KEY: "" }, false)).toThrow("needs VIVA_API_KEY.");
   });
 
   it("rejects unknown providers and environments", () => {
@@ -70,5 +83,33 @@ describe("StubPaymentProvider", () => {
     expect(url.origin + url.pathname).toBe("http://localhost:5173/donation/result");
     expect(url.searchParams.get("ref")).toBe("d_testref000001");
     expect(url.searchParams.get("s")).toBe(order.orderCode);
+  });
+
+  it("knows its own orders as stub-<orderCode>-paid and -failed transactions", async () => {
+    const stub = new StubPaymentProvider("http://localhost:5173/donation/result");
+    const order = await stub.createOrder({
+      ref: "d_testref000001",
+      amountCents: 2000,
+      type: "MONTHLY",
+      fullName: "Maria Papadopoulou",
+      email: "maria@example.com",
+      locale: "en",
+    });
+
+    expect(await stub.getTransaction(`stub-${order.orderCode}-paid`)).toEqual({
+      transactionId: `stub-${order.orderCode}-paid`,
+      orderCode: order.orderCode,
+      amountCents: 2000,
+      currency: "EUR",
+      status: "PAID",
+      merchantReference: "d_testref000001",
+    });
+    expect(await stub.getTransaction(`stub-${order.orderCode}-failed`)).toMatchObject({ status: "FAILED" });
+    expect(await stub.getTransaction("stub-1111111111111111-paid")).toBeNull();
+    expect(await stub.getTransaction("6e4a55d3-7d96-4311-9149-eb07016fc35f")).toBeNull();
+    expect(await stub.chargeRecurring({ initialTransactionId: "x", amountCents: 2000, ref: "d_r", locale: "en" })).toMatchObject({
+      outcome: "PAID",
+    });
+    expect(await stub.webhookVerificationKey()).toBe("stub-webhook-key");
   });
 });

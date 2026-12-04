@@ -1,48 +1,30 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { PGlite } from "@electric-sql/pglite";
-import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
-import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "@prisma/client";
+import type { PrismaClient } from "@prisma/client";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { PrismaContentRepository } from "../src/modules/content/content.repository.js";
 import { ContentService } from "../src/modules/content/content.service.js";
 import { PrismaDonationRepository } from "../src/modules/donations/donation.repository.js";
 import type { NewPendingDonation } from "../src/modules/donations/donation.types.js";
+import { startTestDatabase, type TestDatabase } from "./helpers/pglite.js";
 
 /**
  * Runs the Prisma repositories against real PostgreSQL (PGlite, in process)
  * with the committed migrations applied, so no Docker is needed in CI.
  */
 
-const migrationsDir = fileURLToPath(new URL("../db/migrations/", import.meta.url));
-
-let pglite: PGlite;
-let server: PGLiteSocketServer;
+let db: TestDatabase;
 let prisma: PrismaClient;
 
 beforeAll(async () => {
-  pglite = await PGlite.create();
-  for (const dir of readdirSync(migrationsDir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort()) {
-    await pglite.exec(readFileSync(`${migrationsDir}${dir}/migration.sql`, "utf8"));
-  }
-  const port = 40_000 + Math.floor(Math.random() * 10_000);
-  server = new PGLiteSocketServer({ db: pglite, port, host: "127.0.0.1" });
-  await server.start();
-  // One connection: PGlite is single-session, and transactions must not interleave.
-  prisma = new PrismaClient({
-    adapter: new PrismaPg({ connectionString: `postgresql://postgres:postgres@127.0.0.1:${port}/postgres?sslmode=disable`, max: 1 }),
-  });
+  db = await startTestDatabase();
+  prisma = db.prisma;
 });
 
 afterAll(async () => {
-  await prisma?.$disconnect();
-  await server?.stop();
-  await pglite?.close();
+  await db?.close();
 });
 
 beforeEach(async () => {
-  await pglite.exec("TRUNCATE payment_events, donations, subscriptions, donors, content_blocks, users CASCADE");
+  await db.reset();
 });
 
 const pending = (overrides: Partial<NewPendingDonation> & { ref: string }): NewPendingDonation => ({

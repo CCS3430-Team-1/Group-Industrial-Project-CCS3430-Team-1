@@ -7,7 +7,19 @@ import type {
   DonationSummary,
   NewPendingDonation,
 } from "../../src/modules/donations/donation.types.js";
-import type { CheckoutOrder, CheckoutRequest, PaymentProvider } from "../../src/providers/payment-provider.js";
+import { PaymentEventService } from "../../src/modules/payments/payment-events.service.js";
+import type { PaymentRepository } from "../../src/modules/payments/payment.types.js";
+import { SubscriptionService } from "../../src/modules/subscriptions/subscription.service.js";
+import type {
+  CheckoutOrder,
+  CheckoutRequest,
+  PaymentNotification,
+  PaymentProvider,
+  ProviderTransaction,
+  RecurringChargeRequest,
+  RecurringChargeResult,
+} from "../../src/providers/payment-provider.js";
+import { parseVivaNotification } from "../../src/providers/viva/viva-webhook.js";
 import type { UserStore } from "../../src/modules/auth/user-store.js";
 import { testConfig } from "./auth.js";
 
@@ -81,10 +93,22 @@ export class InMemoryDonationRepository implements DonationRepository {
   }
 }
 
-/** Hands out order codes 1234567890123456, 1234567890123457, ... */
+type ChargeReply = RecurringChargeResult | Error;
+
+/**
+ * Hands out order codes 1234567890123456, 1234567890123457, ... Webhooks use
+ * Viva's format. Transactions the provider "knows" are put in `transactions`;
+ * recurring charges answer from `chargeReplies` (default: paid).
+ */
 export class FakePaymentProvider implements PaymentProvider {
   readonly requests: CheckoutRequest[] = [];
+  readonly charges: RecurringChargeRequest[] = [];
+  readonly transactions = new Map<string, ProviderTransaction>();
+  readonly chargeReplies: ChargeReply[] = [];
   failWith: Error | null = null;
+  transactionLookupError: Error | null = null;
+  webhookKeyError: Error | null = null;
+  transactionLookups = 0;
 
   async createOrder(request: CheckoutRequest): Promise<CheckoutOrder> {
     this.requests.push(request);
@@ -95,7 +119,39 @@ export class FakePaymentProvider implements PaymentProvider {
       checkoutUrl: `https://demo.vivapayments.com/web/checkout?ref=${orderCode}`,
     };
   }
+
+  parseNotification(body: unknown, rawBody: string | undefined): PaymentNotification {
+    return parseVivaNotification(body, rawBody);
+  }
+
+  async webhookVerificationKey(): Promise<string> {
+    if (this.webhookKeyError) throw this.webhookKeyError;
+    return "B3248222FDCD1885AEAFE51CCC1B5607F00903F6";
+  }
+
+  async getTransaction(transactionId: string): Promise<ProviderTransaction | null> {
+    this.transactionLookups += 1;
+    if (this.transactionLookupError) throw this.transactionLookupError;
+    return this.transactions.get(transactionId) ?? null;
+  }
+
+  async chargeRecurring(request: RecurringChargeRequest): Promise<RecurringChargeResult> {
+    this.charges.push(request);
+    const reply = this.chargeReplies.shift() ?? {
+      outcome: "PAID",
+      transactionId: `00000000-0000-4000-9000-${String(this.charges.length).padStart(12, "0")}`,
+    };
+    if (reply instanceof Error) throw reply;
+    return reply;
+  }
 }
+
+/** For tests that never reach webhooks or subscriptions. */
+const unusedPaymentRepository = new Proxy({} as PaymentRepository, {
+  get: (_target, name) => () => {
+    throw new Error(`PaymentRepository.${String(name)} is not available in this test.`);
+  },
+});
 
 export class InMemoryContentRepository implements ContentRepository {
   constructor(public rows: ContentBlockRow[] = []) {}
@@ -146,6 +202,8 @@ export function publicTestDeps(options: { contentRows?: ContentBlockRow[]; datab
   return {
     deps: {
       donations: new DonationService(donationRepo, provider, () => `d_testref${String(++refCounter).padStart(6, "0")}`),
+      paymentEvents: new PaymentEventService(unusedPaymentRepository, provider),
+      subscriptions: new SubscriptionService(unusedPaymentRepository, provider),
       content: new ContentService(contentRepo),
       isDatabaseUp: async () => options.databaseUp ?? true,
     },
