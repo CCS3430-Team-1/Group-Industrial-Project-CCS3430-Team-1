@@ -4,9 +4,10 @@ import type { EventOutcome, PaidDonation, PaymentRepository } from "./payment.ty
 
 /**
  * Told about every donation that becomes PAID, after the change is saved.
- * T13 hooks the donor confirmation (with the cancel link for a new monthly
- * donation) and the WE LEAD notification in here. Errors are logged, never
- * passed back to the provider.
+ * The API sends the donor confirmation (with the cancel link for a new
+ * monthly donation) and the WE LEAD notification from here
+ * (`modules/emails/paid-emails.ts`). Errors are logged, never passed back to
+ * the provider.
  */
 export type PaidListener = (paid: PaidDonation) => Promise<void> | void;
 

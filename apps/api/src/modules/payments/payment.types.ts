@@ -26,6 +26,12 @@ export interface PaidDonation {
   ref: string;
   type: DonationType;
   amountCents: number;
+  currency: string;
+  paidAt: Date;
+  /** The donor's language (from the donation form; a renewal keeps the first donation's). */
+  locale: Locale;
+  /** For the confirmation and WE LEAD notification e-mails. */
+  donor: { fullName: string; email: string };
   /** A later month of a monthly donation, charged by the renewal job. */
   renewal: boolean;
   subscription: {

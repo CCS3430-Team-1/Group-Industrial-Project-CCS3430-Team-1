@@ -15,7 +15,8 @@ Express + TypeScript API (see `docs/adr/0001-architecture-and-api-contract.md` a
 Environment: `DATABASE_URL`, `JWT_SECRET` (at least 32 characters), and optionally `PORT`,
 `COOKIE_SECURE` (`false` only for plain-HTTP local testing) and `TRUST_PROXY` (number of proxies in
 front of the API, e.g. `1` behind the Nginx `web` container). Payment settings are under
-[Payments](#payments-hosted-checkout-t11) and [Webhooks and monthly donations](#webhooks-and-monthly-donations-t12).
+[Payments](#payments-hosted-checkout-t11) and [Webhooks and monthly donations](#webhooks-and-monthly-donations-t12),
+e-mail settings under [E-mails](#e-mails-t13).
 
 ## Staff login and roles (T09)
 
@@ -164,7 +165,47 @@ Use `1798` and `stub-<orderCode>-failed` for a failure.
   and only its SHA-256 hash is stored, so it exists only in the e-mail.
 - `RENEWALS_ENABLED=false` turns the job off (for example in a second API container). Dates are UTC.
 
-**For T13 (e-mails):** `PaymentEventService` and `SubscriptionService` take a `PaidListener` (see
-`src/index.ts`), called once for every donation that becomes `PAID`, first payments and renewals.
+`PaymentEventService` and `SubscriptionService` take a `PaidListener` (see `src/index.ts`), called
+once for every donation that becomes `PAID`, first payments and renewals. It sends the e-mails below.
 For a first monthly payment it carries `subscription.cancelToken`: the one chance to put the cancel
 link in the confirmation e-mail. Errors in the listener are logged and never affect the payment.
+
+## E-mails (T13)
+
+Every donation that becomes `PAID` (webhook or monthly renewal) sends two e-mails through Nodemailer
+over SMTP (`src/modules/emails`):
+
+- **Donor confirmation**, to the donor: amount, date, type and `ref`. A first monthly payment adds
+  the next payment day and the cancel link, `CANCEL_PAGE_URL?token=<token>`. The token is stored only
+  as a hash, so this e-mail is the only place it exists. A renewal confirmation points back to that
+  first e-mail.
+- **WE LEAD notification**, to `WELEAD_NOTIFY_EMAIL`: the donor's name, e-mail, amount, date and time
+  (Athens time), type and `ref`. Its Reply-To is the donor, so replying writes to them.
+
+Both are plain HTML with a plain-text version. They are sent independently: if one fails, the other
+still goes, and the failure is logged with the `ref` only. A failed e-mail is not retried. The payment
+is already saved, and the webhook still gets `200`. If the donor's first monthly confirmation fails,
+the log says so, because that donor has no cancel link.
+
+**Development:** `docker compose up` starts **Mailpit**, a test inbox. With the default settings every
+e-mail goes there (SMTP `localhost:1025`, addresses on `.test`), so nothing reaches a real donor.
+Read them at <http://localhost:8025>. With `npm run dev`, start it with `docker compose up -d mail`.
+
+**Translation:** the texts are translation keys in `src/modules/emails/locales/en.ts`; templates never
+contain text. A donor gets their language (`locale` of the donation) once `locales/el.ts` has every
+key, and English until then, so no e-mail mixes the two. Amounts and dates follow the language
+(`€20.00` / `20,00 €`). A test checks that each translation keeps the `{placeholders}` of the English
+text. The WE LEAD notification is always in English.
+
+**Cancel page (public app):** the link opens `CANCEL_PAGE_URL` with `?token=`. That page should ask
+the donor to confirm and then call `POST /api/v1/subscriptions/cancel` with the token. It must not
+cancel on page load, because mail scanners open links in e-mails.
+
+| Variable | Meaning |
+|---|---|
+| `SMTP_HOST`, `SMTP_PORT` | SMTP server. Default `localhost:1025` (Mailpit); in production the host is required and the port defaults to `587`. Docker Compose uses the `mail` container. |
+| `SMTP_SECURE` | `true` for TLS from the start (port 465, the default there). Otherwise STARTTLS is used when the server offers it. |
+| `SMTP_USER`, `SMTP_PASSWORD` | SMTP login, both or neither. |
+| `MAIL_FROM` | Sender, e.g. `WE LEAD <donations@welead.gr>`. Required in production. |
+| `WELEAD_NOTIFY_EMAIL` | The WE LEAD inbox for notifications. Required in production. |
+| `CANCEL_PAGE_URL` | The public app's cancel page. Default `http://localhost:5173/donation/cancel`; required and `https` in production. |

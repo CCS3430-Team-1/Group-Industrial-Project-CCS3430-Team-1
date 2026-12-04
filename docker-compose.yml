@@ -35,8 +35,28 @@ services:
       VIVA_API_KEY: ${VIVA_API_KEY:-}
       # Monthly renewal job (apps/api/README.md, "Webhooks and monthly donations").
       RENEWALS_ENABLED: ${RENEWALS_ENABLED:-true}
+      # E-mails (apps/api/README.md, "E-mails"). Defaults go to the Mailpit test inbox below.
+      SMTP_HOST: ${SMTP_HOST:-mail}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_SECURE: ${SMTP_SECURE:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-WE LEAD <donations@welead.test>}
+      WELEAD_NOTIFY_EMAIL: ${WELEAD_NOTIFY_EMAIL:-team@welead.test}
+      CANCEL_PAGE_URL: ${CANCEL_PAGE_URL:-http://localhost:5173/donation/cancel}
     depends_on:
       - db
+      - mail
+
+  # Test inbox: catches every e-mail the API sends, so none reaches a real
+  # donor. Read them at http://localhost:8025.
+  mail:
+    image: axllent/mailpit:v1.34
+    container_name: welead-mail
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
 
   mock:
     image: stoplight/prism:5.14.3

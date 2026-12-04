@@ -7,6 +7,9 @@ import { ContentService } from "./modules/content/content.service.js";
 import { PrismaDonationRepository } from "./modules/donations/donation.repository.js";
 import { DonationService } from "./modules/donations/donation.service.js";
 import { startRenewalScheduler } from "./jobs/renewal-scheduler.js";
+import { describeEmailConfig } from "./modules/emails/email-config.js";
+import { createSmtpMailer } from "./modules/emails/mailer.js";
+import { paidDonationEmails } from "./modules/emails/paid-emails.js";
 import { PaymentEventService } from "./modules/payments/payment-events.service.js";
 import { PrismaPaymentRepository } from "./modules/payments/payment.repository.js";
 import { SubscriptionService } from "./modules/subscriptions/subscription.service.js";
@@ -24,10 +27,13 @@ const prisma = createPrismaClient(connectionString);
 const payments = createPaymentProvider(config.payments);
 (config.payments.provider === "stub" ? console.warn : console.log)(describePaymentConfig(config.payments));
 
+console.log(describeEmailConfig(config.email));
+// Donor confirmation and WE LEAD notification for every donation that becomes PAID.
+const onPaid = paidDonationEmails(createSmtpMailer(config.email), config.email);
+
 const paymentRepository = new PrismaPaymentRepository(prisma);
-// T13 passes its e-mail sender here as the PaidListener (third argument).
-const paymentEvents = new PaymentEventService(paymentRepository, payments);
-const subscriptions = new SubscriptionService(paymentRepository, payments);
+const paymentEvents = new PaymentEventService(paymentRepository, payments, onPaid);
+const subscriptions = new SubscriptionService(paymentRepository, payments, onPaid);
 
 const renewals = config.renewalsEnabled ? startRenewalScheduler(subscriptions) : null;
 if (!renewals) console.warn("Renewals: off (RENEWALS_ENABLED=false), monthly donations will not be charged.");

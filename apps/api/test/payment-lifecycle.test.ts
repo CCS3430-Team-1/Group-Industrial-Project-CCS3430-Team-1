@@ -127,7 +127,18 @@ describe("POST /api/v1/webhooks/viva", () => {
     });
     expect(JSON.stringify(donation.paymentEvents[0]?.payload)).not.toContain("maria@example.com");
     expect(paid).toEqual([
-      { donationId: donation.id, ref, type: "ONE_OFF", amountCents: 2000, renewal: false, subscription: null },
+      {
+        donationId: donation.id,
+        ref,
+        type: "ONE_OFF",
+        amountCents: 2000,
+        currency: "EUR",
+        paidAt: PAID_ON,
+        locale: "el",
+        donor: { fullName: "Maria Papadopoulou", email: "maria@example.com" },
+        renewal: false,
+        subscription: null,
+      },
     ]);
 
     const status = await request(app).get(`/api/v1/donations/${ref}/status`);
@@ -365,7 +376,14 @@ describe("renewals", () => {
     });
     expect((await onlySubscription()).nextChargeOn).toEqual(day("2026-03-31"));
     expect(paid).toEqual([
-      expect.objectContaining({ ref: renewal?.publicRef, renewal: true, subscription: { id: subscription.id, nextChargeOn: day("2026-03-31"), cancelToken: null } }),
+      expect.objectContaining({
+        ref: renewal?.publicRef,
+        paidAt: at("2026-02-28"),
+        locale: "el",
+        donor: { fullName: "Maria Papadopoulou", email: "maria@example.com" },
+        renewal: true,
+        subscription: { id: subscription.id, nextChargeOn: day("2026-03-31"), cancelToken: null },
+      }),
     ]);
   });
 

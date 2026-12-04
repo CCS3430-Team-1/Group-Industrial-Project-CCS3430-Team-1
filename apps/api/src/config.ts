@@ -1,3 +1,4 @@
+import { loadEmailConfig, type EmailConfig } from "./modules/emails/email-config.js";
 import { loadPaymentConfig, type PaymentConfig } from "./providers/index.js";
 
 export interface AuthConfig {
@@ -17,6 +18,8 @@ export interface AppConfig {
   payments: PaymentConfig;
   /** Run the monthly renewal job in this process (RENEWALS_ENABLED, default true). */
   renewalsEnabled: boolean;
+  /** SMTP and addresses for the donor and WE LEAD e-mails. */
+  email: EmailConfig;
   auth: AuthConfig;
 }
 
@@ -36,6 +39,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     production,
     payments: loadPaymentConfig(env, production),
     renewalsEnabled: env.RENEWALS_ENABLED !== "false",
+    email: loadEmailConfig(env, production),
     auth: {
       jwtSecret,
       cookieSecure: env.COOKIE_SECURE !== "false",
