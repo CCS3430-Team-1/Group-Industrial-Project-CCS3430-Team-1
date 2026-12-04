@@ -12,10 +12,10 @@ export const routes: RouteObject[] = [
     children: [
       { path: paths.home, element: <Navigate to={paths.donation} replace /> },
       { path: paths.donation, element: <DonationPage /> },
-      // Return URLs: T17 reports the return to the API and moves on to a result page.
-      { path: paths.vivaSuccess, element: <PaymentReturnPage /> },
-      { path: paths.vivaFailure, element: <PaymentReturnPage /> },
-      { path: paths.stubReturn, element: <PaymentReturnPage /> },
+      // Return URLs: report the return to the API, then move on to a result page (T17).
+      { path: paths.vivaSuccess, element: <PaymentReturnPage result="success" /> },
+      { path: paths.vivaFailure, element: <PaymentReturnPage result="failure" /> },
+      { path: paths.stubReturn, element: <PaymentReturnPage result="success" /> },
       { path: paths.thankYou, element: <ResultPage variant="success" /> },
       { path: paths.failed, element: <ResultPage variant="failed" /> },
       { path: paths.cancelled, element: <ResultPage variant="cancelled" /> },

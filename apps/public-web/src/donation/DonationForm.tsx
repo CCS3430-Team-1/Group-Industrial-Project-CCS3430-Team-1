@@ -17,6 +17,23 @@ import { goToCheckout } from "./navigation";
 import type { ContentState } from "./usePageContent";
 
 type Field = "amount" | "name" | "email";
+
+/** Amount and frequency to start from, e.g. when the donor comes back to try a failed payment again. */
+export interface DonationPrefill {
+  amountCents: number;
+  type: DonationType;
+}
+
+/** A preset button when the amount is one, otherwise the "other amount" field ("12.50"). */
+function startingAmount(prefill: DonationPrefill | undefined): { preset: PresetEuros | null; other: string } {
+  if (!prefill || !("cents" in validateAmount(String(prefill.amountCents / 100)))) {
+    return { preset: DEFAULT_PRESET, other: "" };
+  }
+  const euros = prefill.amountCents / 100;
+  const preset = PRESET_EUROS.find((p) => p === euros);
+  if (preset !== undefined) return { preset, other: "" };
+  return { preset: null, other: prefill.amountCents % 100 === 0 ? String(euros) : euros.toFixed(2) };
+}
 type FieldErrors = { amount?: AmountError; name?: NameError; email?: EmailError };
 type FormError = "provider" | "network" | "generic";
 
@@ -42,18 +59,20 @@ export function DonationForm({
   locale,
   content,
   onRetryContent,
+  prefill,
 }: {
   locale: Locale;
   content: ContentState;
   onRetryContent: () => void;
+  prefill?: DonationPrefill;
 }) {
   const { t } = useTranslation();
   const bankId = useId();
   const summaryRef = useRef<HTMLDivElement>(null);
 
-  const [type, setType] = useState<DonationType>("ONE_OFF");
-  const [preset, setPreset] = useState<PresetEuros | null>(DEFAULT_PRESET);
-  const [otherAmount, setOtherAmount] = useState("");
+  const [type, setType] = useState<DonationType>(prefill?.type === "MONTHLY" ? "MONTHLY" : "ONE_OFF");
+  const [preset, setPreset] = useState<PresetEuros | null>(() => startingAmount(prefill).preset);
+  const [otherAmount, setOtherAmount] = useState(() => startingAmount(prefill).other);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [newsletterOptIn, setNewsletterOptIn] = useState(false);

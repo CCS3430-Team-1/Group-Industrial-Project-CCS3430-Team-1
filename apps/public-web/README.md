@@ -29,13 +29,40 @@ All paths are in `src/routes.ts`.
 |---|---|
 | `/` | Redirects to `/donation` |
 | `/donation` | Donation page (T16, #27) |
-| `/donation/success`, `/donation/failure` | Viva's success and failure URLs. Set these on the Viva payment source |
-| `/donation/result` | Where the API's `stub` provider sends the browser (`STUB_CHECKOUT_URL`) |
-| `/donation/thank-you`, `/donation/failed`, `/donation/cancelled` | Result pages |
+| `/donation/success`, `/donation/failure` | Viva's success and failure URLs. Set these on the Viva payment source (T17, #28) |
+| `/donation/result` | Where the API's `stub` provider sends the browser (`STUB_CHECKOUT_URL`); handled as a success return |
+| `/donation/thank-you`, `/donation/failed`, `/donation/cancelled` | Result pages, with `?ref=<donation ref>` (T17, #28) |
 | anything else | Not found |
 
-The three return URLs show a "Confirming your donation…" state. T17 (#28) reports the return to the API
-(`POST /payments/return`), polls the donation status and moves on to the right result page.
+## Checkout hand-off and result pages (T17, #28)
+
+1. **Hand-off:** the form sends the browser to the `checkoutUrl` from `POST /donations` (see below).
+2. **Return:** Viva sends the donor to `/donation/success` or `/donation/failure` with the order code
+   as `?s=`. The page shows "Confirming your donation…" and reports the return
+   (`POST /payments/return`, `result: success | failure`); `failure` cancels a still-pending donation.
+   A server error or dropped connection is retried twice, a second apart, before the page offers "Try again".
+3. **Waiting:** only Viva's webhook marks a donation paid, so while it is `PENDING` the page checks
+   `GET /donations/{ref}/status` every 2 seconds, up to 20 times. After that it says the confirmation
+   e-mail will follow and offers "Check again". All of this is in `src/donation/paymentReturn.ts`.
+4. **Result:** `PAID` goes to the thank-you page, `FAILED` to failed, `CANCELLED` to cancelled, each
+   with `?ref=`. A missing or unknown order code shows "We couldn't find this donation".
+
+The result pages show the amount and frequency ("Monthly donation of €12.50"). After a reload they
+fetch it again by `ref`, and if `ref` belongs to another outcome they move to the right page.
+- **Thank-you:** the confirmation e-mail note and, for monthly donations, the monthly charge and cancel link.
+- **Failed / cancelled:** "Try payment again" / "Return to donation form" open the form with the same
+  amount and frequency, and the IBAN card offers a bank transfer instead. Failed also points to
+  hello@joinwelead.org.
+
+**Trying it locally** with the API's stub provider (`PAYMENT_PROVIDER=stub`): donate on `/donation`,
+and the stub sends you straight back to `/donation/result?ref=…&s=<orderCode>`. Mark it paid with the
+webhook call in the API README (using that `s`), and the page moves on to thank-you by itself. For
+the other pages, open `/donation/failure?s=<orderCode>` (cancelled), or send the `1798` failed event
+first (failed).
+
+**Viva demo (test mode):** on the payment source (Sales > Online payments > Websites/Apps) set the
+success URL to `/donation/success` and the failure URL to `/donation/failure` on the public app's
+domain, and pay with one of Viva's demo cards.
 
 ## Donation page
 
