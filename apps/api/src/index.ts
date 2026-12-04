@@ -6,7 +6,7 @@ import { PrismaContentRepository } from "./modules/content/content.repository.js
 import { ContentService } from "./modules/content/content.service.js";
 import { PrismaDonationRepository } from "./modules/donations/donation.repository.js";
 import { DonationService } from "./modules/donations/donation.service.js";
-import { StubPaymentProvider } from "./providers/stub/stub-provider.js";
+import { createPaymentProvider, describePaymentConfig } from "./providers/index.js";
 
 const config = loadConfig();
 
@@ -16,13 +16,9 @@ if (!connectionString) {
 }
 const prisma = createPrismaClient(connectionString);
 
-// Until the Viva provider exists (T11, #22) only the stub is available, and
-// it must never take real donations.
-if (config.production) {
-  throw new Error("No payment provider is configured for production (the stub provider is development-only).");
-}
-console.warn("Using the stub payment provider: no real payments will be taken.");
-const payments = new StubPaymentProvider(config.stubCheckoutUrl);
+// loadConfig has already refused the stub provider in production.
+const payments = createPaymentProvider(config.payments);
+(config.payments.provider === "stub" ? console.warn : console.log)(describePaymentConfig(config.payments));
 
 const app = createApp({
   config,

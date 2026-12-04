@@ -57,4 +57,12 @@ export interface DonationRepository {
   /** Replaces the placeholder order code with the provider's real one. */
   attachOrder(donationId: string, orderCode: string): Promise<void>;
   findByRef(publicRef: string): Promise<DonationSummary | null>;
+  findByOrderCode(orderCode: string): Promise<DonationSummary | null>;
+  /**
+   * Sets the donation with this order code to CANCELLED, but only while it is
+   * still PENDING, in one atomic update, so a payment confirmed meanwhile is
+   * never overwritten. Returns the donation as it is afterwards, or null if
+   * no donation has this order code.
+   */
+  cancelIfPending(orderCode: string): Promise<DonationSummary | null>;
 }

@@ -1,12 +1,13 @@
 import { randomBytes } from "node:crypto";
 import { ApiError, notFoundError } from "../../http/errors.js";
 import type { PaymentProvider } from "../../providers/payment-provider.js";
-import type { DonationCreateInput } from "./donation.schema.js";
+import type { DonationCreateInput, PaymentReturnInput } from "./donation.schema.js";
 import {
   CURRENCY,
   NEWSLETTER_CONSENT_VERSION,
   type DonationRepository,
   type DonationStatus,
+  type DonationSummary,
   type DonationType,
 } from "./donation.types.js";
 
@@ -88,12 +89,31 @@ export class DonationService {
   async getStatus(ref: string): Promise<DonationStatusView> {
     const donation = await this.donations.findByRef(ref);
     if (!donation) throw notFoundError("Donation not found.");
-    return {
-      ref: donation.publicRef,
-      status: donation.status,
-      type: donation.type,
-      amountCents: donation.amountCents,
-      currency: CURRENCY,
-    };
+    return toStatusView(donation);
   }
+
+  /**
+   * The donor came back from the hosted checkout. `failure` (they cancelled
+   * or gave up) turns a still-PENDING donation into CANCELLED. `success`
+   * changes nothing: only the provider's confirmed payment event marks a
+   * donation PAID (T12), so the result page polls the status until it is final.
+   */
+  async handleReturn(input: PaymentReturnInput): Promise<DonationStatusView> {
+    const donation =
+      input.result === "failure"
+        ? await this.donations.cancelIfPending(input.orderCode)
+        : await this.donations.findByOrderCode(input.orderCode);
+    if (!donation) throw notFoundError("Donation not found.");
+    return toStatusView(donation);
+  }
+}
+
+function toStatusView(donation: DonationSummary): DonationStatusView {
+  return {
+    ref: donation.publicRef,
+    status: donation.status,
+    type: donation.type,
+    amountCents: donation.amountCents,
+    currency: CURRENCY,
+  };
 }

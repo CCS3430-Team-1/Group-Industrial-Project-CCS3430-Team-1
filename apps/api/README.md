@@ -14,7 +14,8 @@ Express + TypeScript API (see `docs/adr/0001-architecture-and-api-contract.md` a
 
 Environment: `DATABASE_URL`, `JWT_SECRET` (at least 32 characters), and optionally `PORT`,
 `COOKIE_SECURE` (`false` only for plain-HTTP local testing) and `TRUST_PROXY` (number of proxies in
-front of the API, e.g. `1` behind the Nginx `web` container).
+front of the API, e.g. `1` behind the Nginx `web` container). Payment settings are under
+[Payments](#payments-hosted-checkout-t11).
 
 ## Staff login and roles (T09)
 
@@ -50,8 +51,49 @@ at once.
 - `GET /api/v1/donations/{ref}/status` returns status, type and amount, no personal data.
 - `GET /api/v1/content?locale=en|el` serves the why-donate text, impact numbers, IBAN and account
   holder from `content_blocks`; a block missing in Greek falls back to English.
-- Payments go through `src/providers/payment-provider.ts`. Until Viva lands (T11) a development-only
-  stub sends the browser to `STUB_CHECKOUT_URL?ref=<ref>` (default
-  `http://localhost:5173/donation/result`); the API refuses to start with it when `NODE_ENV=production`.
+- Payments go through `src/providers/payment-provider.ts`; see below.
 - Tests check every response against `openapi/openapi.yaml`. Repository tests run on real
   PostgreSQL through PGlite (in process), so they need no Docker.
+
+## Payments: hosted checkout (T11)
+
+The donor pays on Viva's Smart Checkout page (card, Apple Pay, Google Pay, IRIS). The API only creates
+the payment order, so no card data ever reaches our servers, and the Viva code logs no request or
+response bodies.
+
+1. `POST /api/v1/donations` saves a `PENDING` donation and creates a Viva order: amount in cents, our
+   `ref` as `merchantTrns`, the donor's name and e-mail pre-filled, page language from `locale`,
+   no instalments, and `allowRecurring: true` for `MONTHLY` so later months can be charged (T12).
+   The browser goes to `checkoutUrl` (`https://demo.vivapayments.com/web/checkout?ref=<orderCode>`).
+2. Viva sends the donor back to the success or failure URL of the payment source, adding the order
+   code as `?s=<orderCode>` (and the transaction id as `t`).
+3. The result page calls `POST /api/v1/payments/return` with `{ "orderCode": "<s>", "result":
+   "success" | "failure" }`:
+   - `failure` (cancelled or gave up): a `PENDING` donation becomes `CANCELLED`. The update is
+     conditional, so a donation that is already `PAID` or `FAILED` is never changed. Repeating it is harmless.
+   - `success` changes nothing. Only the webhook marks a donation `PAID` (T12), so the page polls
+     `GET /donations/{ref}/status` with the `ref` from the response until the status is final.
+   - Unknown order code: `404`.
+
+All Viva code is in `src/providers/viva`; the rest of the API uses only the `PaymentProvider`
+interface, and `src/providers/index.ts` picks the provider from the environment. Switching to
+Stripe means adding `src/providers/stripe` and one line there.
+
+| Variable | Meaning |
+|---|---|
+| `PAYMENT_PROVIDER` | `viva` or `stub`. Default: `stub` in development, `viva` when `NODE_ENV=production`. Production refuses `stub`. |
+| `VIVA_ENV` | `demo` (test mode, default) or `live`. |
+| `VIVA_CLIENT_ID`, `VIVA_CLIENT_SECRET` | Smart Checkout credentials: Viva dashboard > Settings > API Access. |
+| `VIVA_SOURCE_CODE` | 4-digit payment source code: Viva dashboard > Sales > Online payments > Websites/Apps. |
+| `STUB_CHECKOUT_URL` | Stub only: where the browser is sent, as `?ref=<ref>&s=<orderCode>`. Default `http://localhost:5173/donation/result`. |
+
+Set up the payment source in the Viva demo dashboard with the public app's domain, and success and
+failure pages that lead to the result page (for example `/donation/success` and `/donation/failure`;
+the front end decides the paths in T17). Demo cards for testing are listed in Viva's developer docs.
+
+The stub makes no network call and invents a 16-digit order code, so the whole flow, including
+`POST /payments/return`, works locally without Viva credentials.
+
+**For T12:** the return endpoint can mark a donation `CANCELLED` before a late payment confirmation
+arrives (for example, a donor who pays in a second tab). A confirmed, verified payment should still
+make the donation `PAID` whatever its status, since the money was taken.

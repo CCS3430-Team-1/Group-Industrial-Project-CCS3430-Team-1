@@ -68,8 +68,20 @@ export class InMemoryDonationRepository implements DonationRepository {
     const found = this.donations.find((d) => d.publicRef === publicRef);
     return found ? { ...found } : null;
   }
+
+  async findByOrderCode(orderCode: string): Promise<DonationSummary | null> {
+    const found = this.donations.find((d) => d.providerOrderCode === orderCode);
+    return found ? { ...found } : null;
+  }
+
+  async cancelIfPending(orderCode: string): Promise<DonationSummary | null> {
+    const found = this.donations.find((d) => d.providerOrderCode === orderCode);
+    if (found?.status === "PENDING") found.status = "CANCELLED";
+    return found ? { ...found } : null;
+  }
 }
 
+/** Hands out order codes 1234567890123456, 1234567890123457, ... */
 export class FakePaymentProvider implements PaymentProvider {
   readonly requests: CheckoutRequest[] = [];
   failWith: Error | null = null;
@@ -77,9 +89,10 @@ export class FakePaymentProvider implements PaymentProvider {
   async createOrder(request: CheckoutRequest): Promise<CheckoutOrder> {
     this.requests.push(request);
     if (this.failWith) throw this.failWith;
+    const orderCode = String(1234567890123456n + BigInt(this.requests.length - 1));
     return {
-      orderCode: "1234567890123456",
-      checkoutUrl: `https://demo.vivapayments.com/web/checkout?ref=1234567890123456`,
+      orderCode,
+      checkoutUrl: `https://demo.vivapayments.com/web/checkout?ref=${orderCode}`,
     };
   }
 }

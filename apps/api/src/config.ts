@@ -1,3 +1,5 @@
+import { loadPaymentConfig, type PaymentConfig } from "./providers/index.js";
+
 export interface AuthConfig {
   /** Secret used to sign session JWTs (HS256). At least 32 characters. */
   jwtSecret: string;
@@ -11,8 +13,8 @@ export interface AppConfig {
   trustProxy: number;
   /** NODE_ENV=production. */
   production: boolean;
-  /** Where the development stub payment provider sends the browser instead of a real checkout. */
-  stubCheckoutUrl: string;
+  /** Which payment provider takes donations, and its settings. */
+  payments: PaymentConfig;
   auth: AuthConfig;
 }
 
@@ -24,11 +26,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     throw new Error(`JWT_SECRET must be set and at least ${MIN_SECRET_LENGTH} characters long.`);
   }
 
+  const production = env.NODE_ENV === "production";
+
   return {
     port: Number(env.PORT ?? 3000),
     trustProxy: Number(env.TRUST_PROXY ?? 0),
-    production: env.NODE_ENV === "production",
-    stubCheckoutUrl: env.STUB_CHECKOUT_URL ?? "http://localhost:5173/donation/result",
+    production,
+    payments: loadPaymentConfig(env, production),
     auth: {
       jwtSecret,
       cookieSecure: env.COOKIE_SECURE !== "false",
