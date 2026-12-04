@@ -11,3 +11,6 @@ export const paths = {
 } as const;
 
 export const WELEAD_SITE_URL = "https://joinwelead.org";
+export const WELEAD_ABOUT_URL = "https://joinwelead.org/about-us";
+/** Where WE LEAD asks bank-transfer donors to send their transfer details (#6). */
+export const WELEAD_CONTACT_EMAIL = "hello@joinwelead.org";

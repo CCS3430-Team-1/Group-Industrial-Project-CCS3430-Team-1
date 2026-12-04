@@ -14,7 +14,8 @@ npm run dev        # http://localhost:5173
 
 | Script | What it does |
 |---|---|
-| `npm run dev` | Dev server on port 5173 (the API's default links point here) |
+| `npm run dev` | Dev server on port 5173 (the API's default links point here); `/api` goes to the API on port 3000 |
+| `npm run dev:mock` | The same, with `/api` going to the Prism mock server (`docker compose up -d mock`, port 4010) |
 | `npm run build` | Type check, then production build into `dist/` (not committed) |
 | `npm run typecheck` | TypeScript only |
 | `npm run lint` | ESLint, including the "no hard-coded text" rule below |
@@ -27,7 +28,7 @@ All paths are in `src/routes.ts`.
 | Path | Page |
 |---|---|
 | `/` | Redirects to `/donation` |
-| `/donation` | Donation page (form and content: T16, #27) |
+| `/donation` | Donation page (T16, #27) |
 | `/donation/success`, `/donation/failure` | Viva's success and failure URLs. Set these on the Viva payment source |
 | `/donation/result` | Where the API's `stub` provider sends the browser (`STUB_CHECKOUT_URL`) |
 | `/donation/thank-you`, `/donation/failed`, `/donation/cancelled` | Result pages |
@@ -35,6 +36,20 @@ All paths are in `src/routes.ts`.
 
 The three return URLs show a "Confirming your donation…" state. T17 (#28) reports the return to the API
 (`POST /payments/return`), polls the donation status and moves on to the right result page.
+
+## Donation page
+
+- **Content** (`GET /content?locale=`): why-donate text, up to two impact numbers, IBAN and account holder,
+  all edited by WE LEAD in the admin. If it can't be loaded the page says so and offers a retry; the form
+  still works.
+- **Form** (`src/donation/DonationForm.tsx`): one-off or monthly, €5 / €20 / €50 or another amount (€5 to
+  €10,000, `20`, `20.50` or `20,50`), full name, e-mail and the newsletter box, unticked by default.
+  Fields are checked when the donor leaves them and again on submit; typing clears a field's error.
+- **Submit** (`POST /donations`): sends the amount in cents and the page language, then moves the browser
+  to the returned `checkoutUrl` (http or https only). Field errors from the API land on the right field;
+  a provider outage (502) or no connection gets its own message, and nothing is charged.
+- **Bank transfer**: "Prefer a bank transfer? (IBAN)" opens the IBAN, the account holder, a copy button and
+  WE LEAD's note to e-mail the transfer details to hello@joinwelead.org.
 
 ## Translations
 
