@@ -9,7 +9,7 @@ export const testConfig: AppConfig = {
   port: 0,
   trustProxy: 0,
   production: false,
-  stubCheckoutUrl: "http://localhost:5173/donation/result",
+  payments: { provider: "stub", stubCheckoutUrl: "http://localhost:5173/donation/result" },
   auth: { jwtSecret: TEST_SECRET, cookieSecure: true },
 };
 

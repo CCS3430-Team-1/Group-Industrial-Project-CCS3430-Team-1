@@ -95,4 +95,20 @@ export class PrismaDonationRepository implements DonationRepository {
     });
     return row ? toSummary(row) : null;
   }
+
+  async findByOrderCode(orderCode: string): Promise<DonationSummary | null> {
+    const row = await this.prisma.donation.findUnique({
+      where: { providerOrderCode: orderCode },
+      select: summarySelect,
+    });
+    return row ? toSummary(row) : null;
+  }
+
+  async cancelIfPending(orderCode: string): Promise<DonationSummary | null> {
+    await this.prisma.donation.updateMany({
+      where: { providerOrderCode: orderCode, status: "PENDING" },
+      data: { status: "CANCELLED" },
+    });
+    return this.findByOrderCode(orderCode);
+  }
 }

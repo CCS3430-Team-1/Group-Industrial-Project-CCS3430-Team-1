@@ -42,3 +42,17 @@ export type DonationCreateInput = z.infer<typeof donationCreateSchema>;
 
 /** `DonationRef` in the contract. */
 export const donationRefSchema = z.string().regex(/^[A-Za-z0-9_-]{12,32}$/);
+
+/**
+ * Request body of `POST /payments/return`. Mirrors `PaymentReturn` in the
+ * contract. The order code is the one the provider adds to the return URL
+ * (Viva: the `s` query parameter).
+ */
+export const paymentReturnSchema = z.strictObject({
+  orderCode: z
+    .string({ error: required("Must be text.") })
+    .regex(/^[0-9]{10,20}$/, { error: "Must be the 10 to 20 digit order code from the return URL." }),
+  result: z.enum(["success", "failure"], { error: required("Must be one of success, failure.") }),
+});
+
+export type PaymentReturnInput = z.infer<typeof paymentReturnSchema>;

@@ -136,6 +136,23 @@ describe("PrismaDonationRepository", () => {
     expect(await repo.findByRef("d_repo00000007")).toMatchObject({ publicRef: "d_repo00000007", status: "PENDING" });
     expect(await repo.findByRef("d_missing000000")).toBeNull();
   });
+
+  it("finds a donation by order code and cancels it only while it is pending", async () => {
+    const repo = new PrismaDonationRepository(prisma);
+    const first = await repo.createPending(pending({ ref: "d_repo00000008" }));
+    await repo.attachOrder(first.id, "1111111111111111");
+    const second = await repo.createPending(pending({ ref: "d_repo00000009" }));
+    await repo.attachOrder(second.id, "2222222222222222");
+    await prisma.donation.update({ where: { id: second.id }, data: { status: "PAID", paidAt: new Date() } });
+
+    expect(await repo.findByOrderCode("1111111111111111")).toMatchObject({ publicRef: "d_repo00000008", status: "PENDING" });
+    expect(await repo.findByOrderCode("9999999999999999")).toBeNull();
+
+    expect(await repo.cancelIfPending("1111111111111111")).toMatchObject({ publicRef: "d_repo00000008", status: "CANCELLED" });
+    expect(await repo.cancelIfPending("1111111111111111")).toMatchObject({ status: "CANCELLED" });
+    expect(await repo.cancelIfPending("2222222222222222")).toMatchObject({ publicRef: "d_repo00000009", status: "PAID" });
+    expect(await repo.cancelIfPending("9999999999999999")).toBeNull();
+  });
 });
 
 describe("PrismaContentRepository", () => {

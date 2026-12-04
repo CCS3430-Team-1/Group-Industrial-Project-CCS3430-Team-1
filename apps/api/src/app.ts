@@ -12,6 +12,7 @@ import type { ContentService } from "./modules/content/content.service.js";
 import { donationRoutes } from "./modules/donations/donation.routes.js";
 import type { DonationService } from "./modules/donations/donation.service.js";
 import { healthRoutes } from "./modules/health/health.routes.js";
+import { paymentRoutes } from "./modules/payments/payment.routes.js";
 
 export const API_BASE_PATH = "/api/v1";
 
@@ -42,6 +43,7 @@ export function createApp(deps: AppDeps) {
   router.use(healthRoutes(deps.isDatabaseUp));
   router.use(contentRoutes(deps.content));
   router.use(donationRoutes(deps.donations));
+  router.use(paymentRoutes(deps.donations));
 
   router.use(
     "/auth",

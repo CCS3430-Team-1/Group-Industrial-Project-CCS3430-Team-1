@@ -25,6 +25,12 @@ services:
       # Local default only. The demo host (T25) must set its own JWT_SECRET.
       JWT_SECRET: ${JWT_SECRET:-local-dev-only-secret-change-me-0123456789}
       COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      # Payments: "stub" until Viva demo credentials are set in .env.
+      PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-stub}
+      VIVA_ENV: ${VIVA_ENV:-demo}
+      VIVA_CLIENT_ID: ${VIVA_CLIENT_ID:-}
+      VIVA_CLIENT_SECRET: ${VIVA_CLIENT_SECRET:-}
+      VIVA_SOURCE_CODE: ${VIVA_SOURCE_CODE:-}
     depends_on:
       - db
 

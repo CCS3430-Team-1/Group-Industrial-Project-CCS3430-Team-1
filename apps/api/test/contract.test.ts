@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { donationCreateSchema, donationRefSchema } from "../src/modules/donations/donation.schema.js";
+import {
+  donationCreateSchema,
+  donationRefSchema,
+  paymentReturnSchema,
+} from "../src/modules/donations/donation.schema.js";
 import { newDonationRef } from "../src/modules/donations/donation.service.js";
 import { schemaValidator, spec } from "./helpers/openapi.js";
 
@@ -64,12 +68,36 @@ describe("DonationRef matches the contract", () => {
   });
 });
 
+describe("PaymentReturn matches the contract", () => {
+  const contract = schemaValidator("PaymentReturn");
+  const returns: [string, unknown][] = [
+    ["success", { orderCode: "1234567890123456", result: "success" }],
+    ["failure", { orderCode: "1234567890123456", result: "failure" }],
+    ["10-digit code", { orderCode: "1234567890", result: "failure" }],
+    ["20-digit code", { orderCode: "12345678901234567890", result: "failure" }],
+    ["9-digit code", { orderCode: "123456789", result: "failure" }],
+    ["21-digit code", { orderCode: "123456789012345678901", result: "failure" }],
+    ["code with letters", { orderCode: "12345678901234a6", result: "failure" }],
+    ["numeric code", { orderCode: 1234567890123456, result: "failure" }],
+    ["unknown result", { orderCode: "1234567890123456", result: "cancel" }],
+    ["missing result", { orderCode: "1234567890123456" }],
+    ["missing code", { result: "failure" }],
+    ["extra property", { orderCode: "1234567890123456", result: "failure", t: "x" }],
+    ["null body", null],
+  ];
+
+  it.each(returns)("%s", (_name, body) => {
+    expect(paymentReturnSchema.safeParse(body).success).toBe(contract(body));
+  });
+});
+
 describe("implemented endpoints are in the contract", () => {
   const implemented: [path: string, method: string, statuses: string[]][] = [
     ["/content", "get", ["200", "400", "500"]],
     ["/donations", "post", ["201", "400", "502"]],
     ["/donations/{ref}/status", "get", ["200", "404"]],
     ["/health", "get", ["200", "503"]],
+    ["/payments/return", "post", ["200", "400", "404"]],
   ];
 
   it.each(implemented)("%s %s", (path, method, statuses) => {
