@@ -1,6 +1,6 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 import type { ProviderTransaction } from "../../providers/payment-provider.js";
-import type { DonationStatus, DonationType, Locale } from "../donations/donation.types.js";
+import { DEFAULT_LOCALE, LOCALES, type DonationStatus, type DonationType, type Locale } from "../donations/donation.types.js";
 import { hashCancelToken, newCancelToken } from "../subscriptions/cancel-token.js";
 import { isoDay, nextChargeDay, retryDay, utcDay } from "../subscriptions/schedule.js";
 import {
@@ -25,6 +25,7 @@ const donationSelect = {
   status: true,
   providerOrderCode: true,
   providerTransactionId: true,
+  locale: true,
 } as const;
 
 type DonationRow = Prisma.DonationGetPayload<{ select: typeof donationSelect }>;
@@ -264,11 +265,20 @@ async function markPaid(db: Db, donation: DonationRow, transactionId: string, no
     subscription = { ...created, cancelToken };
   }
 
+  const donor = await db.donor.findUniqueOrThrow({
+    where: { id: donation.donorId },
+    select: { fullName: true, email: true },
+  });
+
   return {
     donationId: donation.id,
     ref: donation.publicRef,
     type: donation.type as DonationType,
     amountCents: donation.amountCents,
+    currency: donation.currency,
+    paidAt: now,
+    locale: LOCALES.find((locale) => locale === donation.locale) ?? DEFAULT_LOCALE,
+    donor,
     renewal: isRenewal(donation),
     subscription,
   };
