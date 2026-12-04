@@ -1,0 +1,67 @@
+{
+  "meta": {
+    "title": "Donate | WE LEAD"
+  },
+  "layout": {
+    "skipToContent": "Skip to main content",
+    "logoAlt": "WE LEAD – back to joinwelead.org",
+    "siteLink": "Back to joinwelead.org",
+    "footerTagline": "Helping women enter, grow and lead in tech and innovation in Greece.",
+    "copyright": "© {{year}} WE LEAD"
+  },
+  "language": {
+    "label": "Language",
+    "en": "English",
+    "el": "Ελληνικά"
+  },
+  "donation": {
+    "quote": {
+      "text": "“Never doubt that a small group of thoughtful, committed citizens can change the world; indeed, it’s the only thing that ever has.”",
+      "author": "Margaret Mead, cultural anthropologist"
+    },
+    "eyebrow": "Why support us",
+    "title": "Empowering women to lead in tech.",
+    "form": {
+      "badge": "Secure donation",
+      "title": "Support our work"
+    },
+    "security": {
+      "title": "Security and privacy",
+      "processing": "Secure processing: payments are handled entirely by a certified payment provider.",
+      "noCardData": "No card storage: your card details never reach our servers.",
+      "privacy": "Full privacy: donations are private and never published in a public donor list."
+    }
+  },
+  "result": {
+    "success": {
+      "badge": "Payment confirmed",
+      "title": "Thank you for supporting WE LEAD!",
+      "text": "Your generosity directly empowers women and underrepresented groups to build thriving careers in technology."
+    },
+    "failed": {
+      "badge": "Transaction declined",
+      "title": "Payment could not be completed",
+      "text": "Your card or payment provider declined the transaction. No funds were charged."
+    },
+    "cancelled": {
+      "badge": "Checkout cancelled",
+      "title": "Donation cancelled",
+      "text": "You cancelled the checkout session. No charge has been made to your account."
+    },
+    "pending": {
+      "title": "Confirming your donation…",
+      "text": "This usually takes a few seconds. Please keep this page open."
+    },
+    "actions": {
+      "backToSite": "Return to joinwelead.org",
+      "donateAgain": "Make another donation",
+      "backToForm": "Return to donation form",
+      "tryAgain": "Try payment again"
+    }
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "The page you’re looking for doesn’t exist or has moved.",
+    "action": "Go to the donation page"
+  }
+}
