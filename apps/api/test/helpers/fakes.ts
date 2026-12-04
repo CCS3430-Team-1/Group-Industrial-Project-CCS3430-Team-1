@@ -8,6 +8,8 @@ import type {
   NewPendingDonation,
 } from "../../src/modules/donations/donation.types.js";
 import type { CheckoutOrder, CheckoutRequest, PaymentProvider } from "../../src/providers/payment-provider.js";
+import type { UserStore } from "../../src/modules/auth/user-store.js";
+import { testConfig } from "./auth.js";
 
 export interface StoredDonation extends DonationSummary {
   providerOrderCode: string;
@@ -113,16 +115,36 @@ export function seedContentRows(): ContentBlockRow[] {
   ];
 }
 
-/** The app wired with in-memory fakes. */
-export function buildTestApp(options: { contentRows?: ContentBlockRow[]; databaseUp?: boolean } = {}) {
+const noStaffUsers: UserStore = {
+  findByEmail: async () => null,
+  findById: async () => null,
+  recordLogin: async () => {},
+};
+
+/**
+ * The public (donation, content, health) dependencies of `createApp`, backed
+ * by in-memory fakes. Tests that only care about auth spread these in.
+ */
+export function publicTestDeps(options: { contentRows?: ContentBlockRow[]; databaseUp?: boolean } = {}) {
   const donationRepo = new InMemoryDonationRepository();
   const provider = new FakePaymentProvider();
   const contentRepo = new InMemoryContentRepository(options.contentRows ?? seedContentRows());
   let refCounter = 0;
-  const app = createApp({
-    donations: new DonationService(donationRepo, provider, () => `d_testref${String(++refCounter).padStart(6, "0")}`),
-    content: new ContentService(contentRepo),
-    isDatabaseUp: async () => options.databaseUp ?? true,
-  });
-  return { app, donationRepo, provider, contentRepo };
+  return {
+    deps: {
+      donations: new DonationService(donationRepo, provider, () => `d_testref${String(++refCounter).padStart(6, "0")}`),
+      content: new ContentService(contentRepo),
+      isDatabaseUp: async () => options.databaseUp ?? true,
+    },
+    donationRepo,
+    provider,
+    contentRepo,
+  };
+}
+
+/** The app wired with in-memory fakes and no staff users. */
+export function buildTestApp(options: { contentRows?: ContentBlockRow[]; databaseUp?: boolean } = {}) {
+  const { deps, ...fakes } = publicTestDeps(options);
+  const app = createApp({ config: testConfig, users: noStaffUsers, ...deps });
+  return { app, ...fakes };
 }

@@ -1,23 +1,37 @@
-export interface Config {
-  port: number;
-  production: boolean;
-  databaseUrl: string;
-  /** Where the development stub provider sends the browser instead of a real checkout. */
-  stubCheckoutUrl: string;
+export interface AuthConfig {
+  /** Secret used to sign session JWTs (HS256). At least 32 characters. */
+  jwtSecret: string;
+  /** Send the session cookie with the Secure flag. Only turn off for plain-HTTP local dev. */
+  cookieSecure: boolean;
 }
 
-/** Reads configuration from environment variables (ADR 0001: nothing secret is committed). */
-export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
-  const databaseUrl = env.DATABASE_URL;
-  if (!databaseUrl) throw new Error("DATABASE_URL is not set.");
+export interface AppConfig {
+  port: number;
+  /** Value for Express "trust proxy": number of proxy hops in front of the API (0 = none). */
+  trustProxy: number;
+  /** NODE_ENV=production. */
+  production: boolean;
+  /** Where the development stub payment provider sends the browser instead of a real checkout. */
+  stubCheckoutUrl: string;
+  auth: AuthConfig;
+}
 
-  const port = Number(env.PORT ?? 3000);
-  if (!Number.isInteger(port) || port <= 0) throw new Error(`PORT is not a valid port: ${env.PORT}`);
+const MIN_SECRET_LENGTH = 32;
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
+  const jwtSecret = env.JWT_SECRET;
+  if (!jwtSecret || jwtSecret.length < MIN_SECRET_LENGTH) {
+    throw new Error(`JWT_SECRET must be set and at least ${MIN_SECRET_LENGTH} characters long.`);
+  }
 
   return {
-    port,
+    port: Number(env.PORT ?? 3000),
+    trustProxy: Number(env.TRUST_PROXY ?? 0),
     production: env.NODE_ENV === "production",
-    databaseUrl,
     stubCheckoutUrl: env.STUB_CHECKOUT_URL ?? "http://localhost:5173/donation/result",
+    auth: {
+      jwtSecret,
+      cookieSecure: env.COOKIE_SECURE !== "false",
+    },
   };
 }
