@@ -1,0 +1,50 @@
+.report-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--wl-space-4);
+}
+
+.report-total__label {
+  margin: 0 0 var(--wl-space-2);
+  font-size: var(--wl-text-sm);
+  color: var(--wl-color-text-muted);
+}
+
+.report-total__value {
+  margin: 0;
+  font-size: var(--wl-text-2xl);
+  font-weight: 700;
+  line-height: var(--wl-leading-tight);
+  color: var(--wl-color-primary);
+}
+
+.report-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: var(--wl-space-4);
+}
+
+.report-chart {
+  min-width: 0;
+  margin: 0;
+  font-size: var(--wl-text-xs);
+}
+
+.report-chart .recharts-cartesian-axis-tick-value {
+  fill: var(--wl-color-text-muted);
+}
+
+.report-chart .recharts-label {
+  font-size: var(--wl-text-sm);
+  font-weight: 700;
+}
+
+.report-chart .recharts-default-tooltip {
+  border-color: var(--wl-color-border) !important;
+  border-radius: var(--wl-radius-md);
+  box-shadow: var(--wl-shadow-md);
+}
+
+.report-chart .recharts-tooltip-item {
+  color: var(--wl-color-text) !important;
+}

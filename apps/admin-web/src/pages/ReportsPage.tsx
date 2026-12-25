@@ -1,6 +1,16 @@
 import { Card, Stack, StatusBadge } from "@welead/ui";
+import { DonationSplitChart } from "../reports/DonationSplitChart";
+import { formatEuros } from "../reports/format";
+import { MonthlyTrendChart } from "../reports/MonthlyTrendChart";
+import { SAMPLE_SPLIT, SAMPLE_TOTALS, SAMPLE_TREND } from "../reports/sampleReport";
+import "../styles/reports.css";
 
-/** Read-only reporting view accessible to both MANAGER and REPORTER roles (implemented in T22). */
+const TOTAL_CARDS = [
+  { label: "Total donated", value: formatEuros(SAMPLE_TOTALS.totalAmountCents) },
+  { label: "Donations", value: String(SAMPLE_TOTALS.donationCount) },
+  { label: "Average donation", value: formatEuros(SAMPLE_TOTALS.averageAmountCents) },
+];
+
 export function ReportsPage() {
   return (
     <Stack gap="md">
@@ -14,15 +24,27 @@ export function ReportsPage() {
         <StatusBadge tone="info">Read-only</StatusBadge>
       </Stack>
 
-      <Card
-        title="Donation summary"
-        subtitle="Accessible to Managers and Reporters; connects to /api/v1/reports/* in T22."
-      >
-        <p className="admin-readonly-note">
-          This workspace shows aggregated donation figures only and never exposes individual donor
-          details or editing controls.
-        </p>
-      </Card>
+      <div className="report-totals">
+        {TOTAL_CARDS.map((item) => (
+          <Card key={item.label}>
+            <p className="report-total__label">{item.label}</p>
+            <p className="report-total__value">{item.value}</p>
+          </Card>
+        ))}
+      </div>
+
+      <div className="report-charts">
+        <Card title="Monthly trend" subtitle="Amount donated each month">
+          <MonthlyTrendChart trend={SAMPLE_TREND} />
+        </Card>
+        <Card title="One-off vs recurring" subtitle="Amount donated by type">
+          <DonationSplitChart split={SAMPLE_SPLIT} />
+        </Card>
+      </div>
+
+      <p className="admin-readonly-note">
+        Sample figures only. Real donation figures appear here once the reporting API is connected.
+      </p>
     </Stack>
   );
 }
