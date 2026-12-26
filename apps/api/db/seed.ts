@@ -20,7 +20,9 @@ async function main() {
   const now = new Date();
 
   // 1. Seed MANAGER and REPORTER users
-  const passwordHash = await argon2.hash("ChangeMe123!");
+  // The default is public (README), so anything reachable from the internet
+  // needs SEED_STAFF_PASSWORD. Existing accounts keep their password.
+  const passwordHash = await argon2.hash(process.env.SEED_STAFF_PASSWORD || "ChangeMe123!");
   const seedUsers = [
     { email: "manager@welead.org", role: "MANAGER", active: true },
     { email: "reporter@welead.org", role: "REPORTER", active: true },
@@ -37,7 +39,6 @@ async function main() {
       ? await prisma.user.update({
           where: { id: existing.id },
           data: {
-            passwordHash,
             role: u.role,
             active: u.active,
           },

@@ -24,6 +24,11 @@ export interface AuthRoutesDeps {
 
 const WRONG_CREDENTIALS = "Wrong e-mail or password.";
 
+/** Enough to spot password guessing. No e-mail: people type passwords into that field by mistake. */
+function logRefusedLogin(ip: string | undefined): void {
+  console.warn(`Staff login refused from ${ip ?? "unknown"}.`);
+}
+
 /** `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`. */
 export function authRoutes(deps: AuthRoutesDeps): Router {
   const router = Router();
@@ -36,9 +41,11 @@ export function authRoutes(deps: AuthRoutesDeps): Router {
     if (!user || !user.active || !isRole(user.role)) {
       // Same work and same answer as a wrong password: no hint about which e-mails exist.
       await verifyAgainstDummy(password);
+      logRefusedLogin(req.ip);
       throw unauthorized(WRONG_CREDENTIALS);
     }
     if (!(await verifyPassword(user.passwordHash, password))) {
+      logRefusedLogin(req.ip);
       throw unauthorized(WRONG_CREDENTIALS);
     }
 

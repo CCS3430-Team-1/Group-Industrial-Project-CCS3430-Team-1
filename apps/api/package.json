@@ -12,6 +12,7 @@
     "db:up": "docker compose --project-directory ../.. -f ../../../docker-compose.yml up -d db",
     "db:schema": "npx prisma migrate dev",
     "db:seed": "npx tsx db/seed.ts",
+    "staff": "tsx db/staff.ts",
     "db:reset": "npx prisma migrate reset --force"
   },
   "prisma": {
@@ -33,6 +34,10 @@
     "nodemailer": "^10.6.3",
     "pg": "^8.23.1",
     "zod": "^4.6.7"
+  },
+  "overrides": {
+    "effect": "^3.22.6",
+    "mysql2": "^3.27.0"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.4.3",

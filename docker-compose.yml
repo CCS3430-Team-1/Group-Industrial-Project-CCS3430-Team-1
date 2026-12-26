@@ -8,7 +8,8 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
       POSTGRES_DB: ${POSTGRES_DB:-welead_donations}
     ports:
-      - "5432:5432"
+      # This machine only: the default password is public.
+      - "127.0.0.1:5432:5432"
     volumes:
       - db_data:/var/lib/postgresql/data
       - ./apps/api/db:/db:ro
@@ -18,9 +19,13 @@ services:
     container_name: welead-api
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     environment:
       PORT: 3000
+      # "production" on any public host: the API then refuses development defaults.
+      NODE_ENV: ${NODE_ENV:-development}
+      # Number of proxies in front of the API (1 behind Nginx). Needed for per-IP rate limits.
+      TRUST_PROXY: ${TRUST_PROXY:-}
       DATABASE_URL: postgresql://${POSTGRES_USER:-welead}:${POSTGRES_PASSWORD:-password}@db:5432/${POSTGRES_DB:-welead_donations}
       # Local default only. The demo host (T25) must set its own JWT_SECRET.
       JWT_SECRET: ${JWT_SECRET:-local-dev-only-secret-change-me-0123456789}

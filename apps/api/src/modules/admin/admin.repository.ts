@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
+import { escapeLike } from "../../db.js";
 import type { DonationStatus, DonationType } from "../donations/donation.types.js";
 import type { DonationFilters } from "./admin.schema.js";
 
@@ -38,8 +39,7 @@ export interface AdminRepository {
 /** Donors whose name or e-mail contains `q`, in any case. */
 function donorMatches(q: string | undefined): Prisma.DonorWhereInput {
   if (!q) return {};
-  // Prisma passes LIKE wildcards through, and `_` is common in e-mail addresses.
-  const contains = { contains: q.replace(/[\\%_]/g, "\\$&"), mode: "insensitive" } as const;
+  const contains = { contains: escapeLike(q), mode: "insensitive" } as const;
   return { OR: [{ fullName: contains }, { email: contains }] };
 }
 
@@ -63,10 +63,15 @@ export function startOfDay(date: string, plusDays = 0): Date {
   return start;
 }
 
-/** Every opt-in is saved with its time; a row without one is no proof of consent. */
+/**
+ * Donors who ticked the box and have paid at least once. Anyone can send the
+ * form with somebody else's e-mail; a payment makes that unlikely. Every
+ * opt-in is saved with its time; a row without one is no proof of consent.
+ */
 const optInWhere = (q?: string): Prisma.DonorWhereInput => ({
   newsletterOptIn: true,
   optInAt: { not: null },
+  donations: { some: { status: "PAID" } },
   ...donorMatches(q),
 });
 
