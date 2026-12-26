@@ -48,6 +48,6 @@ Card details never reach our servers: donors pay on Viva's page. The public site
 | Server logs | 30 days, set on the host | They hold the IP address of refused logins |
 | Backups | 30 days, set on the host | Deleted data must disappear from backups too |
 
-**If a donor asks** to see their data, send them their rows. If they ask for deletion, stop the newsletter at once and delete everything the 5-year rule does not cover. Answer within one month.
+**If a donor asks** (step by step in the [staff guide](admin-guide.md#questions-from-donors)) to see their data, send them their rows. If they ask for deletion, stop the newsletter at once and delete everything the 5-year rule does not cover. Answer within one month.
 
 The API removes old donor data by itself every day (#70, [how it works](../apps/api/README.md#clean-up-of-old-donor-data-70)). `DONOR_CLEANUP_ENABLED=false` turns that off, and then these limits are not kept. The WE LEAD inbox, the logs and the backups are outside the platform and need their own clean-up.

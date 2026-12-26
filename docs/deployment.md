@@ -140,6 +140,28 @@ docker compose up -d --build
 
 **Staff who leave:** `docker compose exec api npm run staff -- deactivate ana@example.org`
 
+**Requests from donors** that staff cannot handle on their site. Open the database with `docker compose exec db psql -U welead welead_donations` (leave it with `\q`), then replace the e-mail address and run:
+
+```sql
+-- Stop a monthly donation, when the donor has lost the e-mail with the link
+UPDATE subscriptions SET status = 'cancelled', cancelled_at = now(), next_charge_on = NULL
+WHERE status <> 'cancelled' AND donor_id = (SELECT id FROM donors WHERE lower(email) = lower('person@example.com'));
+```
+
+```sql
+-- Delete somebody who never paid. It leaves people alone who have a paid or an open donation.
+BEGIN;
+CREATE TEMP TABLE leaving ON COMMIT DROP AS SELECT id FROM donors d WHERE lower(email) = lower('person@example.com')
+  AND NOT EXISTS (SELECT 1 FROM donations WHERE donor_id = d.id AND status IN ('PAID', 'PENDING'))
+  AND NOT EXISTS (SELECT 1 FROM subscriptions WHERE donor_id = d.id);
+DELETE FROM payment_events WHERE donation_id IN (SELECT id FROM donations WHERE donor_id IN (SELECT id FROM leaving));
+DELETE FROM donations WHERE donor_id IN (SELECT id FROM leaving);
+DELETE FROM donors WHERE id IN (SELECT id FROM leaving);
+COMMIT;
+```
+
+The first one should answer `UPDATE 1`. In the second one, `SELECT 0` means that nobody was deleted: the address is unknown, or there is a paid or an open donation.
+
 **Backups** are in `deploy/backups`, one a day (readable with `sudo`). They are on the same server, so copy them to another safe place as well, and delete those copies after 30 days too: they hold donor data. To make one now: `docker compose exec backup bash /backup.sh once`
 
 **Restore a backup.** This replaces everything in the database:
