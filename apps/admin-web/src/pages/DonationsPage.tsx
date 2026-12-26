@@ -1,91 +1,135 @@
-import { useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
-  Button,
   Card,
-  Input,
-  Select,
   Stack,
   StatusBadge,
-  Table,
-  TablePagination,
   type StatusTone,
   type TableColumn,
 } from "@welead/ui";
+import { fetchDonations, getDonationsExportPath } from "../api/donations";
+import { CsvDownloadButton } from "../components/CsvDownloadButton";
+import { DonationFilters } from "../components/DonationFilters";
+import { ListTable } from "../components/ListTable";
+import { formatDate, formatEuros } from "../format";
+import type {
+  Donation,
+  DonationFilterValues,
+  DonationQuery,
+  DonationStatus,
+  DonationType,
+} from "../types";
+import { useApiData } from "../useApiData";
 
-type DonationStatus = "PAID" | "PENDING" | "FAILED";
+const FILTER_DELAY_MS = 300;
 
-interface AdminDonationRow {
-  ref: string;
-  date: string;
-  donorName: string;
-  amountEur: string;
-  frequency: "One-off" | "Monthly";
-  status: DonationStatus;
-}
+const VALID_YEAR = /^2\d{3}-/;
 
-const SAMPLE_DONATIONS: AdminDonationRow[] = [
-  {
-    ref: "WL-2026-001",
-    date: "2026-12-01",
-    donorName: "Maria K.",
-    amountEur: "€50.00",
-    frequency: "Monthly",
-    status: "PAID",
-  },
-  {
-    ref: "WL-2026-002",
-    date: "2026-12-02",
-    donorName: "Nikos P.",
-    amountEur: "€20.00",
-    frequency: "One-off",
-    status: "PENDING",
-  },
-  {
-    ref: "WL-2026-003",
-    date: "2026-12-03",
-    donorName: "Anna D.",
-    amountEur: "€100.00",
-    frequency: "One-off",
-    status: "FAILED",
-  },
-];
+const EMPTY_FILTERS: DonationFilterValues = {
+  search: "",
+  status: "",
+  type: "",
+  fromDate: "",
+  toDate: "",
+};
+
+const INITIAL_QUERY: DonationQuery = {
+  ...EMPTY_FILTERS,
+  page: 1,
+  pageSize: 25,
+};
 
 const STATUS_TONE: Record<DonationStatus, StatusTone> = {
   PAID: "success",
   PENDING: "warning",
   FAILED: "danger",
+  CANCELLED: "neutral",
 };
 
-const DONATION_COLUMNS: TableColumn<AdminDonationRow>[] = [
-  { key: "date", header: "Date", cell: (row) => row.date },
-  { key: "ref", header: "Reference", cell: (row) => <code>{row.ref}</code> },
-  { key: "donorName", header: "Donor", cell: (row) => row.donorName },
-  { key: "frequency", header: "Type", cell: (row) => row.frequency },
-  { key: "amountEur", header: "Amount", align: "right", cell: (row) => row.amountEur },
+const TYPE_LABEL: Record<DonationType, string> = {
+  ONE_OFF: "One-off",
+  MONTHLY: "Monthly",
+};
+
+const DONATION_COLUMNS: TableColumn<Donation>[] = [
+  {
+    key: "createdAt",
+    header: "Date",
+    cell: (row) => formatDate(row.createdAt),
+  },
+  {
+    key: "ref",
+    header: "Reference",
+    cell: (row) => <code>{row.ref}</code>,
+  },
+  {
+    key: "fullName",
+    header: "Donor",
+    cell: (row) => (
+      <div className="admin-donation-donor">
+        <span>{row.fullName}</span>
+        <span>{row.email}</span>
+      </div>
+    ),
+  },
+  { key: "type", header: "Type", cell: (row) => TYPE_LABEL[row.type] },
+  {
+    key: "amountCents",
+    header: "Amount",
+    align: "right",
+    cell: (row) => formatEuros(row.amountCents),
+  },
   {
     key: "status",
     header: "Status",
-    cell: (row) => <StatusBadge tone={STATUS_TONE[row.status]}>{row.status}</StatusBadge>,
+    cell: (row) => (
+      <StatusBadge tone={STATUS_TONE[row.status]}>{row.status}</StatusBadge>
+    ),
   },
 ];
 
-/** Manager-only donations view (ready to wire to `GET /api/v1/admin/donations` in T21). */
-export function DonationsPage() {
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
-  const [page, setPage] = useState(1);
+function getDateError({
+  fromDate,
+  toDate,
+}: DonationFilterValues): string | null {
+  if ([fromDate, toDate].some((date) => date && !VALID_YEAR.test(date))) {
+    return "Enter a year like 2026.";
+  }
+  if (fromDate && toDate && fromDate > toDate) {
+    return "The to date can't be before the from date.";
+  }
+  return null;
+}
 
-  const filteredRows = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    return SAMPLE_DONATIONS.filter((row) => {
-      const matchesStatus = !statusFilter || row.status === statusFilter;
-      const matchesQuery =
-        query.length === 0 ||
-        row.donorName.toLowerCase().includes(query) ||
-        row.ref.toLowerCase().includes(query);
-      return matchesStatus && matchesQuery;
-    });
-  }, [search, statusFilter]);
+export function DonationsPage() {
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [dateError, setDateError] = useState<string | null>(null);
+  const [query, setQuery] = useState(INITIAL_QUERY);
+  const filterTimer = useRef<number | undefined>(undefined);
+  const donations = useApiData(query, fetchDonations);
+
+  useEffect(() => () => window.clearTimeout(filterTimer.current), []);
+
+  const applyFilters = (nextFilters: DonationFilterValues) => {
+    const nextDateError = getDateError(nextFilters);
+    setDateError(nextDateError);
+    if (nextDateError) return;
+    setQuery((current) => ({
+      ...current,
+      ...nextFilters,
+      search: nextFilters.search.trim(),
+      page: 1,
+    }));
+  };
+
+  const handleFilterChange = (changes: Partial<DonationFilterValues>) => {
+    const nextFilters = { ...filters, ...changes };
+    setFilters(nextFilters);
+    window.clearTimeout(filterTimer.current);
+    filterTimer.current = window.setTimeout(
+      () => applyFilters(nextFilters),
+      FILTER_DELAY_MS,
+    );
+  };
 
   return (
     <Stack gap="md">
@@ -93,68 +137,42 @@ export function DonationsPage() {
         <div>
           <h1 className="admin-page-heading">Donations</h1>
           <p className="admin-page-description">
-            Manager-only donation records, search, filters, and CSV export.
+            Search, filter and export donation records.
           </p>
         </div>
-        <StatusBadge tone="warning">Manager only</StatusBadge>
+        <span className="admin-role">Manager access</span>
       </Stack>
 
       <Card
         title="Donation list"
-        subtitle="Connected to the manager workspace; full server filtering and export arrive in T21."
+        subtitle="Newest donations first."
         actions={
-          <Button variant="secondary" size="sm" disabled>
-            Export CSV
-          </Button>
+          <CsvDownloadButton
+            path={getDonationsExportPath(query)}
+            name="donations"
+            disabled={donations.data?.total === 0}
+          />
         }
       >
         <Stack gap="md">
-          <Stack direction="horizontal" gap="md" wrap>
-            <Input
-              id="donation-search"
-              label="Search"
-              type="search"
-              placeholder="Search by donor or reference"
-              value={search}
-              onChange={(event) => {
-                setSearch(event.target.value);
-                setPage(1);
-              }}
-              fullWidth={false}
-            />
-            <Select
-              id="status-filter"
-              label="Status"
-              placeholder="All statuses"
-              value={statusFilter}
-              onChange={(event) => {
-                setStatusFilter(event.target.value);
-                setPage(1);
-              }}
-              options={[
-                { value: "PAID", label: "Paid" },
-                { value: "PENDING", label: "Pending" },
-                { value: "FAILED", label: "Failed" },
-              ]}
-              fullWidth={false}
-            />
-          </Stack>
-
-          <Table
-            caption="Donation records"
-            hideCaption
-            columns={DONATION_COLUMNS}
-            data={filteredRows}
-            rowKey={(row) => row.ref}
-            emptyMessage="No matching donations."
-            striped
+          <DonationFilters
+            filters={filters}
+            dateError={dateError}
+            onFilterChange={handleFilterChange}
           />
 
-          <TablePagination
-            page={page}
-            pageSize={25}
-            total={filteredRows.length}
-            onPageChange={setPage}
+          <ListTable
+            name="donations"
+            caption="Donation records"
+            columns={DONATION_COLUMNS}
+            state={donations}
+            rowKey={(row) => row.ref}
+            onPageChange={(page) =>
+              setQuery((current) => ({ ...current, page }))
+            }
+            onPageSizeChange={(pageSize) =>
+              setQuery((current) => ({ ...current, pageSize, page: 1 }))
+            }
           />
         </Stack>
       </Card>
