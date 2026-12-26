@@ -293,6 +293,7 @@ npm ci && npm run dev
 | `VIVA_CLIENT_ID` / `VIVA_CLIENT_SECRET` / `VIVA_SOURCE_CODE` | — | Viva Smart Checkout API credentials |
 | `VIVA_MERCHANT_ID` / `VIVA_API_KEY` | — | Viva credentials for webhook verification & recurring renewals |
 | `RENEWALS_ENABLED` | `true` | Enables the hourly recurring-donation renewal scheduler |
+| `DONOR_CLEANUP_ENABLED` | `true` | Enables the daily clean-up of old donor data ([privacy note](docs/privacy.md)) |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` | `localhost` / `1025` | SMTP transport (defaults to Mailpit in development) |
 | `MAIL_FROM` / `WELEAD_NOTIFY_EMAIL` | `.test` defaults | Sender header and WE LEAD internal notification inbox |
 | `CANCEL_PAGE_URL` | `http://localhost:5173/donation/cancel` | Base URL embedded in monthly donor self-service cancel e-mails |

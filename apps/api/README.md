@@ -222,6 +222,19 @@ once for every donation that becomes `PAID`, first payments and renewals. It sen
 For a first monthly payment it carries `subscription.cancelToken`: the one chance to put the cancel
 link in the confirmation e-mail. Errors in the listener are logged and never affect the payment.
 
+## Clean-up of old donor data (#70)
+
+A minute after start-up and then every day, the API applies the time limits in the
+[privacy note](../../docs/privacy.md#how-long-it-is-kept) (`src/modules/donors/donor-cleanup.ts`):
+
+- **Never paid:** donors are deleted with their attempts 90 days after the last one.
+- **Paid long ago:** donors become `Deleted donor` 5 years after the end of the year of their last payment, in Greek
+  time. The provider's codes and messages go too, because they lead back to the person at Viva. Amounts, dates, types and
+  our own `ref` stay, so the totals do not change. Donors who get the newsletter, have a running monthly donation or
+  tried to donate in the last 90 days are kept.
+- The log says how many donors changed, never who. A second run changes nothing, and two containers can run it at once.
+- `DONOR_CLEANUP_ENABLED=false` turns it off. What it removes comes back only from a database backup.
+
 ## E-mails (T13)
 
 Every donation that becomes `PAID` (webhook or monthly renewal) sends two e-mails through Nodemailer
