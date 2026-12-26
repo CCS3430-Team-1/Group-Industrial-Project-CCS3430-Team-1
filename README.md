@@ -93,6 +93,18 @@ This platform expands `joinwelead.org` with a standalone, brand-matched donation
       <img src="docs/assets/screenshot-admin-login.png" alt="WE LEAD Admin Portal — Staff sign-in screen with form error summary" width="100%" />
     </td>
   </tr>
+  <tr>
+    <th>Reports for Managers &amp; Reporters</th>
+    <th>Donation Page Content</th>
+  </tr>
+  <tr>
+    <td align="center" valign="top">
+      <img src="docs/assets/screenshot-admin-reports.png" alt="WE LEAD Admin Portal — Reports with totals, monthly trend, and one-off against monthly donations" width="100%" />
+    </td>
+    <td align="center" valign="top">
+      <img src="docs/assets/screenshot-admin-content.png" alt="WE LEAD Admin Portal — Form for the donation page text, impact numbers, and bank account" width="100%" />
+    </td>
+  </tr>
 </table>
 
 ---
@@ -175,8 +187,8 @@ All front-end interfaces consume **[`@welead/ui`](packages/ui/README.md)**, buil
 | **Database** | PostgreSQL 16, Prisma 7 (`@prisma/adapter-pg`), PGlite (in-process DB tests) |
 | **Payments** | Viva Smart Checkout & Recurring APIs (with local `stub` provider for offline dev) |
 | **API Contract** | OpenAPI 3.1 (`openapi/openapi.yaml`), generated types (`packages/api-client`), Stoplight Prism mock |
-| **Testing & QA** | Vitest, React Testing Library, Supertest, AJV OpenAPI contract tests, ESLint 10 |
-| **DevOps** | Docker Compose (`db`, `api`, `mail`, `mock`), GitHub Actions CI |
+| **Testing & QA** | Vitest, React Testing Library, Supertest, AJV OpenAPI contract tests, Playwright, ESLint 10 |
+| **DevOps** | Docker Compose (local: `db`, `api`, `mail`, `mock`; server: `deploy/` with Caddy and backups), GitHub Actions CI |
 
 ---
 
@@ -203,13 +215,15 @@ All front-end interfaces consume **[`@welead/ui`](packages/ui/README.md)**, buil
 ├── docs/
 │   ├── adr/                   # Architecture Decision Records (ADR 0001)
 │   ├── assets/                # Banner & live application screenshots
+│   ├── admin-guide.md         # For WE LEAD staff
 │   ├── deployment.md          # How to put the platform on a server
 │   ├── newsletter.md          # Staff guide: opt-ins CSV to newsletter service
 │   ├── privacy.md             # What is stored about donors and for how long
 │   ├── requirements.md        # Original WE LEAD client brief
 │   ├── security.md            # OWASP Top 10 checklist
 │   ├── soul-handoff.md        # Go-live checklist and message to SOUL
-│   └── test-plan.md           # What is tested where
+│   ├── test-plan.md           # What is tested where
+│   └── user-testing.md        # Script and form for user testing
 ├── e2e/                       # Playwright tests of both sites with the real API
 ├── deploy/                    # Docker Compose setup for a server: Caddy (HTTPS), API, database, backups
 ├── payment-poc/               # Early Viva Smart Checkout proof-of-concept
@@ -262,6 +276,8 @@ Seed local staff accounts (`manager@welead.org` and `reporter@welead.org`, passw
 ```bash
 cd apps/api
 npm ci
+# The database from docker-compose.yml. In PowerShell: $env:DATABASE_URL = "postgresql://..."
+export DATABASE_URL=postgresql://welead:password@localhost:5432/welead_donations
 npm run db:schema
 npm run db:seed
 ```
@@ -346,8 +362,10 @@ Run everything locally:
 - **[`@welead/ui` Component Guide](packages/ui/README.md)** — Usage and component inventory for front-end contributors
 - **[Security Checklist](docs/security.md)** — OWASP Top 10 review and what to set before going public
 - **[Privacy Note](docs/privacy.md)** — Stored personal data, newsletter consent, and retention rules
+- **[Staff Guide](docs/admin-guide.md)** — For WE LEAD managers and reporters: donations, exports, newsletter, page content, reports, and donor questions
 - **[Deployment Guide](docs/deployment.md)** — How to put the platform on a server, with HTTPS, backups and demo data
 - **[Test Plan](docs/test-plan.md)** — What is tested where, and how to run the end-to-end tests
+- **[User Testing](docs/user-testing.md)** — Script, tasks, and feedback form for testing with people who have never used the platform
 - **[Accessibility Check](docs/accessibility.md)** — What was checked on the donation site, what was fixed, and what is still open
 - **[Newsletter Guide](docs/newsletter.md)** — How staff export opt-ins and import them into the newsletter service
 - **[SOUL Hand-off Note](docs/soul-handoff.md)** — Go-live checklist and the message that asks SOUL to change the donate links
