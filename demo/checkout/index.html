@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pretend payment page | Demo</title>
+  </head>
+  <body>
+    <main>
+      <h1>Pretend payment page</h1>
+      <div id="pay" hidden>
+        <p class="note">On the real platform this is Viva's payment page. Here no card is needed and no money moves.</p>
+        <p class="amount"></p>
+        <div class="actions">
+          <button type="button" value="paid">Pay</button>
+          <button type="button" value="declined">Card is refused</button>
+          <button type="button" value="cancel">Go back without paying</button>
+        </div>
+      </div>
+      <p id="unknown" hidden>There is no open payment here. Start a new donation.</p>
+    </main>
+    <script type="module" src="/src/checkout.ts"></script>
+  </body>
+</html>

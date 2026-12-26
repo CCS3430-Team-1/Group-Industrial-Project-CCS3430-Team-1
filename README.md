@@ -21,6 +21,11 @@
 </p>
 
 <p align="center">
+  <strong><a href="https://ccs3430-team-1.github.io/Group-Industrial-Project-CCS3430-Team-1/">Try the online demo</a></strong>
+</p>
+
+<p align="center">
+  <a href="#online-demo">Online Demo</a> ·
   <a href="#screenshots">Screenshots</a> ·
   <a href="#architecture">Architecture</a> ·
   <a href="#brand--shared-ui-library">Brand &amp; UI</a> ·
@@ -48,6 +53,18 @@ This platform expands `joinwelead.org` with a standalone, brand-matched donation
 | **Automated E-mails** | Transactional donor confirmations (English and Greek) and WE LEAD staff notifications via Nodemailer / SMTP, with Mailpit as local test inbox. |
 | **Role-Based Admin Portal** | `MANAGER` access to filterable donation lists, running monthly donations (with a stop button), opt-in lists, CSV exports, and CMS content editing; `REPORTER` read-only access to aggregated totals, monthly trends, and summary exports. |
 | **Shared Branded UI (`@welead/ui`)** | Accessible React component library with WE LEAD design tokens (`#143727`, `#FFCF07`, `#E5E5E5`, Host Grotesk) shared across both front-end apps. |
+
+---
+
+## Online Demo
+
+| Page | What to try |
+|---|---|
+| **[Donation site](https://ccs3430-team-1.github.io/Group-Industrial-Project-CCS3430-Team-1/)** | Donate once or every month, in English or Greek. A pretend payment page lets you pay, have the card refused, or go back. |
+| **[Staff site](https://ccs3430-team-1.github.io/Group-Industrial-Project-CCS3430-Team-1/staff/)** | Sign in as `manager@welead.org` or `reporter@welead.org`, password `ChangeMe123!`. Managers can search and export donations, stop a monthly one and change the donation page. |
+| **[Inbox](https://ccs3430-team-1.github.io/Group-Industrial-Project-CCS3430-Team-1/inbox/)** | The e-mails that the donor and WE LEAD would get, with the link that stops a monthly donation. |
+
+No real donations: no money moves, no e-mail is sent, and everything you enter stays in your own browser. The donors are invented. The demo runs the real sites with the API's own code in the browser, without a server, Viva or a database ([how it works](demo/README.md)). To run the full platform, see the [deployment guide](docs/deployment.md).
 
 ---
 
@@ -225,10 +242,11 @@ All front-end interfaces consume **[`@welead/ui`](packages/ui/README.md)**, buil
 │   ├── test-plan.md           # What is tested where
 │   └── user-testing.md        # Script and form for user testing
 ├── e2e/                       # Playwright tests of both sites with the real API
+├── demo/                      # Online demo for GitHub Pages: both sites, with the API in the browser
 ├── deploy/                    # Docker Compose setup for a server: Caddy (HTTPS), API, database, backups
 ├── payment-poc/               # Early Viva Smart Checkout proof-of-concept
 ├── docker-compose.yml         # Local Postgres, API, Mailpit, and Prism mock services
-└── .github/workflows/ci.yml   # Automated CI for api, ui, public-web, admin-web, e2e, and deployment
+└── .github/workflows/         # CI for api, ui, public-web, admin-web, e2e and deployment; build and publishing of the online demo
 ```
 
 ---
@@ -333,6 +351,7 @@ Every pull request runs six parallel GitHub Actions jobs defined in [`.github/wo
 | `public-web` | `apps/public-web` | Builds `@welead/ui`, `npm ci`, `eslint`, `tsc --noEmit`, `vitest`, `vite build` |
 | `admin-web` | `apps/admin-web` | Builds `@welead/ui`, `npm ci`, `eslint`, `tsc --noEmit`, `vitest`, `vite build` |
 | `e2e` | `e2e` | Playwright tests of both sites with the real API ([test plan](docs/test-plan.md)) |
+| `demo` (own workflow) | `demo` | Type check, tests and build of the online demo; published from `main` |
 | `deployment` | `deploy` | Starts the server setup with Docker and checks HTTPS, headers, login, demo data, backup and restore |
 
 Run everything locally:
