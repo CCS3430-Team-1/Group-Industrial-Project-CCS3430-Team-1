@@ -34,5 +34,5 @@ Each section lists must-have and nice-to-have features. If time is limited, plea
 ### Open decisions (initial brief)
 
 - **Payment provider:** Viva or Stripe. Viva is our current preference because it covers cards, Apple/Google Pay and IRIS in one integration. *(Confirmed: Viva Smart Checkout — see [ADR 0001](./adr/0001-architecture-and-api-contract.md).)*
-- **Receipts:** how receipts will be handled.
+- **Receipts:** how receipts will be handled. *(Confirmed: donors get a donation certificate, not a tax receipt. The project is a mock, so Greek tax-deduction rules do not apply; see [#11](https://github.com/CCS3430-Team-1/Group-Industrial-Project-CCS3430-Team-1/issues/11). To be built in T27, #38.)*
 - **Newsletter connection:** whether opt-ins connect directly to our newsletter platform or are exported via CSV.
