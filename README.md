@@ -206,7 +206,8 @@ All front-end interfaces consume **[`@welead/ui`](packages/ui/README.md)**, buil
 │   ├── newsletter.md          # Staff guide: opt-ins CSV to newsletter service
 │   ├── privacy.md             # What is stored about donors and for how long
 │   ├── requirements.md        # Original WE LEAD client brief
-│   └── security.md            # OWASP Top 10 checklist
+│   ├── security.md            # OWASP Top 10 checklist
+│   └── soul-handoff.md        # Go-live checklist and message to SOUL
 ├── payment-poc/               # Early Viva Smart Checkout proof-of-concept
 ├── docker-compose.yml         # Local Postgres, API, Mailpit, and Prism mock services
 └── .github/workflows/ci.yml   # Automated CI for api, ui, public-web, and admin-web
@@ -336,6 +337,7 @@ Run everything locally:
 - **[Security Checklist](docs/security.md)** — OWASP Top 10 review and what to set before going public
 - **[Privacy Note](docs/privacy.md)** — Stored personal data, newsletter consent, and retention rules
 - **[Newsletter Guide](docs/newsletter.md)** — How staff export opt-ins and import them into the newsletter service
+- **[SOUL Hand-off Note](docs/soul-handoff.md)** — Go-live checklist and the message that asks SOUL to change the donate links
 - **[Original Client Requirements Brief](docs/requirements.md)** — Initial WE LEAD requirements specification
 
 ---
