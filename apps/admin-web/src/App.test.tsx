@@ -6,6 +6,7 @@ import { AuthApiError, type AuthClient, type StaffUser } from "./api/auth";
 import { fetchContent } from "./api/content";
 import { fetchDonations } from "./api/donations";
 import { fetchOptIns } from "./api/optIns";
+import { reportsApi } from "./api/reportsClient";
 import { routes } from "./App";
 import { AuthProvider } from "./auth/AuthContext";
 import { paths } from "./routes";
@@ -24,6 +25,10 @@ vi.mock("./api/content", () => ({
 vi.mock("./api/optIns", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./api/optIns")>()),
   fetchOptIns: vi.fn(),
+}));
+
+vi.mock("./api/reportsClient", () => ({
+  reportsApi: { getFigures: vi.fn() },
 }));
 
 const DONATION_LIST: DonationList = {
@@ -57,6 +62,16 @@ beforeEach(() => {
   vi.mocked(fetchOptIns)
     .mockReset()
     .mockResolvedValue({ items: [], page: 1, pageSize: 25, total: 0 });
+  vi.mocked(reportsApi.getFigures)
+    .mockReset()
+    .mockResolvedValue({
+      totals: { totalAmountCents: 0, donationCount: 0, averageAmountCents: 0 },
+      months: [],
+      split: {
+        oneOff: { count: 0, amountCents: 0 },
+        monthly: { count: 0, amountCents: 0 },
+      },
+    });
 });
 
 const MANAGER_USER: StaffUser = {
