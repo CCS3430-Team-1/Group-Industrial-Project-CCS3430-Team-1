@@ -3,8 +3,7 @@
  *
  * English is the reference. Another language is offered only once its file
  * has every English key, so a donor never sees a page that mixes languages
- * (the same rule as the API's e-mails). Greek arrives in T26 (#37): fill in
- * locales/el.json and it switches on by itself.
+ * (the same rule as the API's e-mails).
  */
 
 export const DEFAULT_LANGUAGE = "en";

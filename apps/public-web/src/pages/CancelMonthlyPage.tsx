@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 import { ApiError, cancelSubscription } from "../api/client";
 import { StatusIcon } from "../components/StatusIcon";
+import { usePageTitle } from "../i18n/usePageTitle";
 import { WELEAD_CONTACT_EMAIL, WELEAD_SITE_URL } from "../routes";
 
 /** Length of `SubscriptionCancel.token` in the contract. */
@@ -34,6 +35,8 @@ export function CancelMonthlyPage() {
   const [params] = useSearchParams();
   const token = params.get("token") ?? "";
   const [state, setState] = useState<CancelState>(() => ({ phase: TOKEN.test(token) ? "confirm" : "unknown" }));
+  const outcome = state.phase === "stopped" || state.phase === "unknown" ? state.phase : "confirm";
+  usePageTitle(t(`cancelMonthly.${outcome}.title`));
   const heading = useRef<HTMLHeadingElement>(null);
   const stopButton = useRef<HTMLButtonElement>(null);
 

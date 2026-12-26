@@ -289,7 +289,6 @@ export function DonationForm({
             inputMode="decimal"
             autoComplete="off"
             value={otherAmount}
-            onFocus={() => setPreset(null)}
           />
         </fieldset>
 

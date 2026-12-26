@@ -45,7 +45,7 @@ This platform expands `joinwelead.org` with a standalone, brand-matched donation
 | **One-off & Monthly Donations** | Preset €5 / €20 / €50 amounts plus custom amounts (€5–€10,000), one-off or recurring monthly billing, IBAN bank transfer option, and unticked newsletter opt-in. |
 | **Hosted Checkout (PCI-free)** | Card, Apple Pay, Google Pay, and IRIS handled on **Viva Smart Checkout** behind a swappable `PaymentProvider` interface — zero card data touches our servers. |
 | **Webhooks & Recurring Engine** | Idempotent Viva webhook verification (`GET /checkout/v2/transactions/{id}`), scheduled monthly renewal job with retry schedule (day +3, +4), and 256-bit self-service cancel tokens. |
-| **Automated E-mails** | Transactional donor confirmations (English + Greek-ready) and WE LEAD staff notifications via Nodemailer / SMTP, with Mailpit as local test inbox. |
+| **Automated E-mails** | Transactional donor confirmations (English and Greek) and WE LEAD staff notifications via Nodemailer / SMTP, with Mailpit as local test inbox. |
 | **Role-Based Admin Portal** | `MANAGER` access to filterable donation lists, opt-in lists, CSV exports, and CMS content editing; `REPORTER` read-only access to aggregated totals, monthly trends, and summary exports. |
 | **Shared Branded UI (`@welead/ui`)** | Accessible React component library with WE LEAD design tokens (`#143727`, `#FFCF07`, `#E5E5E5`, Host Grotesk) shared across both front-end apps. |
 
@@ -336,6 +336,7 @@ Run everything locally:
 - **[`@welead/ui` Component Guide](packages/ui/README.md)** — Usage and component inventory for front-end contributors
 - **[Security Checklist](docs/security.md)** — OWASP Top 10 review and what to set before going public
 - **[Privacy Note](docs/privacy.md)** — Stored personal data, newsletter consent, and retention rules
+- **[Accessibility Check](docs/accessibility.md)** — What was checked on the donation site, what was fixed, and what is still open
 - **[Newsletter Guide](docs/newsletter.md)** — How staff export opt-ins and import them into the newsletter service
 - **[SOUL Hand-off Note](docs/soul-handoff.md)** — Go-live checklist and the message that asks SOUL to change the donate links
 - **[Original Client Requirements Brief](docs/requirements.md)** — Initial WE LEAD requirements specification

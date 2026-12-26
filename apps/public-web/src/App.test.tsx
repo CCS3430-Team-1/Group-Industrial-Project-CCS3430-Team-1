@@ -1,7 +1,10 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { RouterProvider, createMemoryRouter } from "react-router";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { routes } from "./App";
+import i18n from "./i18n";
+import { LANGUAGE_STORAGE_KEY } from "./i18n/languages";
 import { paths } from "./routes";
 
 function renderAt(path: string) {
@@ -58,5 +61,48 @@ describe("document", () => {
   it("sets the page language and title from the translations", () => {
     expect(document.documentElement.lang).toBe("en");
     expect(document.title).toBe("Donate | WE LEAD");
+  });
+
+  it.each([
+    [paths.thankYou, "Thank you for supporting WE LEAD! | WE LEAD"],
+    [paths.failed, "Payment could not be completed | WE LEAD"],
+    [paths.cancelled, "Donation cancelled | WE LEAD"],
+    [paths.vivaSuccess, "We couldn’t find this donation | WE LEAD"],
+    [paths.cancelMonthly, "This link doesn’t work | WE LEAD"],
+    [paths.privacy, "Privacy notice | WE LEAD"],
+    ["/no-such-page", "Page not found | WE LEAD"],
+    [paths.donation, "Donate | WE LEAD"],
+  ])("%s has the title “%s”", (path, title) => {
+    renderAt(path);
+    expect(document.title).toBe(title);
+  });
+
+  it("moves the focus to the heading of the next page, not of the first one", async () => {
+    renderAt(paths.cancelled);
+    expect(heading()).not.toHaveFocus();
+    await userEvent.click(screen.getByRole("link", { name: "Return to donation form" }));
+    await waitFor(() => expect(heading()).toHaveTextContent("Empowering women to lead in tech."));
+    expect(heading()).toHaveFocus();
+  });
+});
+
+describe("Greek", () => {
+  afterEach(async () => {
+    await act(() => i18n.changeLanguage("en"));
+    window.localStorage.removeItem(LANGUAGE_STORAGE_KEY);
+  });
+
+  it("changes the page, its title and its language, and is remembered", async () => {
+    renderAt(paths.failed);
+    await userEvent.click(screen.getByRole("button", { name: "Ελληνικά" }));
+
+    expect(heading()).toHaveTextContent("Η πληρωμή δεν ολοκληρώθηκε");
+    expect(document.title).toBe("Η πληρωμή δεν ολοκληρώθηκε | WE LEAD");
+    expect(document.documentElement.lang).toBe("el");
+    expect(window.localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe("el");
+
+    await userEvent.click(screen.getByRole("button", { name: "English" }));
+    expect(heading()).toHaveTextContent("Payment could not be completed");
+    expect(document.title).toBe("Payment could not be completed | WE LEAD");
   });
 });

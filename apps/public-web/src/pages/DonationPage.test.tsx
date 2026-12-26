@@ -112,6 +112,16 @@ describe("form defaults and choices", () => {
     expect(submit()).toHaveTextContent("Donate €5");
   });
 
+  it("keeps the chosen amount when the donor only passes through the other amount", async () => {
+    const user = renderPage();
+    await user.click(screen.getByRole("radio", { name: "€50" }));
+    await user.tab();
+    expect(screen.getByLabelText("Other amount")).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole("radio", { name: "€50" })).toBeChecked();
+    expect(submit()).toHaveTextContent("Donate €50");
+  });
+
   it("switches to monthly and explains how to cancel", async () => {
     const user = renderPage();
     await user.click(screen.getByRole("radio", { name: "Monthly" }));

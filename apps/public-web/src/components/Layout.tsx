@@ -4,10 +4,12 @@ import { Link, Outlet, ScrollRestoration } from "react-router";
 import logo from "../assets/welead-logo.png";
 import { WELEAD_SITE_URL, paths } from "../routes";
 import { LanguageSwitcher } from "./LanguageSwitcher";
+import { useHeadingFocus } from "./useHeadingFocus";
 
 /** Page frame shared by every public page: header, green main area, yellow footer band. */
 export function Layout() {
   const { t } = useTranslation();
+  useHeadingFocus();
   return (
     <>
       <PageLayout

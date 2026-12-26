@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { availableLanguages, changeLanguage } from "../i18n";
 
-/** Shown only when more than one language is fully translated (Greek: T26, #37). */
+/** Shown only when more than one language is fully translated. */
 export function LanguageSwitcher() {
   const { t, i18n } = useTranslation();
   if (availableLanguages.length < 2) return null;

@@ -251,7 +251,8 @@ a.wl-btn {
 }
 
 /* The default yellow focus outline cannot be seen on the yellow card. */
-.site .donation-card :focus-visible {
+.site .donation-card :focus-visible,
+.site .result__bank :focus-visible {
   outline-color: var(--wl-color-primary);
 }
 
@@ -331,8 +332,9 @@ a.wl-btn {
 }
 
 /* Focused by script to announce the outcome; it is not a control. */
-.site .wl-page__main .result__title:focus {
+.site .wl-page__main h1:focus {
   outline: none;
+  box-shadow: none;
 }
 
 .result__actions {
@@ -465,6 +467,15 @@ a.wl-btn {
 .donation-card .wl-field__label,
 .donation-card .wl-checkbox__label {
   color: var(--wl-color-primary);
+}
+
+.donation-card .wl-field-error {
+  color: var(--wl-color-danger-hover);
+}
+
+.donation-card .wl-input-wrap:not(.wl-input-wrap--error),
+.donation-card .choice__label {
+  border-color: var(--wl-color-primary);
 }
 
 .donation-card .wl-field__hint {
@@ -642,7 +653,7 @@ a.wl-btn {
 }
 
 .bank-transfer__status:empty {
-  display: none;
+  margin-top: calc(-1 * var(--wl-space-3));
 }
 
 .bank-transfer__note {

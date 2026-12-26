@@ -17,7 +17,7 @@
 - [ ] Every item under "Before the site is public" in the [security checklist](security.md#before-the-site-is-public) is done.
 - [x] The donation form links to a privacy notice (#68).
 - [ ] WE LEAD's adviser has confirmed the [privacy note](privacy.md) and the privacy notice on the site (`/privacy`).
-- [ ] The Greek translation is complete (#37). Until then the Greek link opens the page in English.
+- [x] The Greek translation is complete (#37).
 - [x] Monthly donors can cancel from the link in their confirmation e-mail (#65).
 - [ ] The address, date and contact in the message are filled in.
 - [ ] The current links below are still the ones on the site. They were last checked on 26 December 2026.
