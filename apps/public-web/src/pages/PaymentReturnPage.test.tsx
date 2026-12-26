@@ -35,7 +35,7 @@ describe("reporting the return", () => {
     expect(router.state.location.pathname).toBe(paths.thankYou);
     expect(router.state.location.search).toBe(`?ref=${REF}`);
     expect(screen.getByText("One-off donation of €20")).toBeInTheDocument();
-    expect(screen.getByText("A confirmation is on its way to your email address.")).toBeInTheDocument();
+    expect(screen.getByText("A confirmation with your donation certificate is on its way to your email address.")).toBeInTheDocument();
 
     const [, init] = returnCalls(fetchMock)[0]!;
     expect(init?.method).toBe("POST");

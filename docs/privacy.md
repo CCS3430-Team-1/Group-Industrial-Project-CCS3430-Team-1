@@ -21,6 +21,7 @@ Card details never reach our servers: donors pay on Viva's page. The public site
 - There is no public donor list, and no public endpoint returns a donor's name or e-mail. `apps/api/test/access-control.test.ts` checks this for every endpoint in the contract.
 - Managers see donors and can export them. Reporters may see only totals.
 - Each donation sends an e-mail with the donor's name, e-mail and amount to the WE LEAD inbox.
+- The donation certificate in the donor's e-mail is made when the e-mail is sent. It is not stored.
 - Each export is logged with the staff user's id. Delete an exported file as soon as it has been used.
 
 ## Newsletter consent
@@ -29,7 +30,7 @@ Card details never reach our servers: donors pay on Viva's page. The public site
 - Ticking it stores the time and the version of the wording (`v1.0`). If the wording changes, `NEWSLETTER_CONSENT_VERSION` must change too.
 - Donating again without the tick does not withdraw consent, and does not renew it.
 - The opt-ins list and export contain only people who have paid at least once. The form does not check who owns an e-mail address, so this keeps out addresses typed by somebody else.
-- **Withdrawal:** when somebody unsubscribes, record it here too (query 1 below). Otherwise the next export adds them again.
+- **Withdrawal:** when somebody unsubscribes, record it here too (query 1 below). Otherwise the next export adds them again. The [newsletter guide](newsletter.md) describes the export and import.
 
 ## How long it is kept
 

@@ -10,6 +10,7 @@ export interface EmailMessage {
   /** Plain-text version, for mail clients that do not show HTML. */
   text: string;
   html: string;
+  attachments?: { filename: string; content: Buffer; contentType: string }[];
 }
 
 /** Sends one e-mail. Rejects if the SMTP server does not accept it. */

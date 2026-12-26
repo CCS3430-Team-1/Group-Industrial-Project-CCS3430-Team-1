@@ -27,7 +27,7 @@ describe("result pages", () => {
   it("reads fine without a donation reference", () => {
     const fetchMock = mockApi();
     renderAt(paths.thankYou);
-    expect(screen.getByText("A confirmation is on its way to your email address.")).toBeInTheDocument();
+    expect(screen.getByText("A confirmation with your donation certificate is on its way to your email address.")).toBeInTheDocument();
     expect(screen.queryByText(/donation of/)).not.toBeInTheDocument();
     expect(screen.queryByText(/same day each month/)).not.toBeInTheDocument();
     expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/status"))).toBe(false);
