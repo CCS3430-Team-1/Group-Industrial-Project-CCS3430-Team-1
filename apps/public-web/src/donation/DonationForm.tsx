@@ -1,8 +1,10 @@
 import { Button, Checkbox, FormErrorSummary, Input, type FormErrorItem } from "@welead/ui";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 import mark from "../assets/welead-mark.png";
 import { ApiError, createDonation, type DonationType, type Locale } from "../api/client";
+import { paths } from "../routes";
 import {
   DEFAULT_PRESET,
   PRESET_EUROS,
@@ -318,6 +320,12 @@ export function DonationForm({
           checked={newsletterOptIn}
           onChange={(event) => setNewsletterOptIn(event.target.checked)}
         />
+
+        {/* A new tab, so that nothing typed in the form is lost. */}
+        <p className="donation-form__note">
+          {t("donation.form.privacyNote")}{" "}
+          <Link to={paths.privacy} target="_blank">{t("donation.form.privacyLink")}</Link>
+        </p>
 
         <div className="donation-form__footer">
           <button

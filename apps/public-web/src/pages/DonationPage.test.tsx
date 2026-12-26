@@ -82,6 +82,13 @@ describe("content", () => {
 });
 
 describe("form defaults and choices", () => {
+  it("links to the privacy notice in a new tab, so nothing typed is lost", () => {
+    renderPage();
+    const link = screen.getByRole("link", { name: "Privacy notice (opens in a new tab)" });
+    expect(link).toHaveAttribute("href", "/privacy");
+    expect(link).toHaveAttribute("target", "_blank");
+  });
+
   it("starts one-off at €20 with the newsletter box unticked", () => {
     renderPage();
     expect(screen.getByRole("radio", { name: "One-off" })).toBeChecked();

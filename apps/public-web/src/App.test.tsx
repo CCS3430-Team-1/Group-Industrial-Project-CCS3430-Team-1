@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { RouterProvider, createMemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import { routes } from "./App";
@@ -27,6 +27,7 @@ describe("routing", () => {
     [`${paths.vivaFailure}?s=1234567890123456`, "Confirming your donation…"],
     [paths.vivaSuccess, "We couldn’t find this donation"],
     [`${paths.stubReturn}?ref=abc&s=1234567890123456`, "Confirming your donation…"],
+    [paths.privacy, "Privacy notice"],
     ["/no-such-page", "Page not found"],
   ])("%s shows “%s”", (path, title) => {
     renderAt(path);
@@ -39,6 +40,12 @@ describe("routing", () => {
     expect(screen.getByRole("img", { name: /WE LEAD/ })).toBeInTheDocument();
     expect(screen.getByRole("contentinfo")).toHaveTextContent(`© ${new Date().getFullYear()} WE LEAD`);
     expect(screen.getByRole("link", { name: "Skip to main content" })).toHaveAttribute("href", "#wl-main-content");
+  });
+
+  it("links to the privacy notice in the footer of every page", () => {
+    renderAt(paths.failed);
+    const footer = within(screen.getByRole("contentinfo"));
+    expect(footer.getByRole("link", { name: "Privacy notice" })).toHaveAttribute("href", paths.privacy);
   });
 
   it("links the result pages back to the donation form", () => {

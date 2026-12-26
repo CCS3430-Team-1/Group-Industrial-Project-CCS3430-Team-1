@@ -4,6 +4,8 @@ What the donation platform stores about people, why, and for how long (T23, #34)
 
 The project team set these rules on 2026-12-26, without input from WE LEAD, to give the strictest result that still meets Greek bookkeeping rules. This is not legal advice. WE LEAD would be the data controller, so its own adviser should confirm this note before real donations are taken.
 
+Donors read these rules in plain words on the public site at `/privacy` (#68). If a rule changes here, change that page too.
+
 ## What is stored
 
 | Data | Why | Where |
@@ -20,6 +22,8 @@ Card details never reach our servers: donors pay on Viva's page. The public site
 
 - There is no public donor list, and no public endpoint returns a donor's name or e-mail. `apps/api/test/access-control.test.ts` checks this for every endpoint in the contract.
 - Managers see donors and can export them. Reporters may see only totals.
+- Viva gets the donor's name, e-mail and amount with each online donation, to handle the payment.
+- The e-mail service passes on the e-mails to donors and to WE LEAD. The newsletter service gets the exported opt-ins.
 - Each donation sends an e-mail with the donor's name, e-mail and amount to the WE LEAD inbox.
 - The donation certificate in the donor's e-mail is made when the e-mail is sent. It is not stored.
 - Each export is logged with the staff user's id. Delete an exported file as soon as it has been used.
@@ -38,6 +42,7 @@ Card details never reach our servers: donors pay on Viva's page. The public site
 |---|---|---|
 | Donors who never completed a payment | 90 days after their last attempt | Long enough to answer a question about a failed payment |
 | Donors with a paid donation | 5 years after the end of the year of their last payment, then made anonymous. Amounts and dates stay for the totals | Greek accounting records must be kept for 5 years ([AADE](https://www.aade.gr/en/services-information/useful-guides/commencement-business-activity/keeping-accounting-books)) |
+| Donation e-mails in the WE LEAD inbox | As long as the donation they are about. Delete them by hand | A copy must not outlive the original |
 | Newsletter consent | Until it is withdrawn | Consent has no fixed end |
 | Staff accounts | Turned off on the day somebody leaves | Access only while it is needed |
 | Server logs | 30 days, set on the host | They hold the IP address of refused logins |

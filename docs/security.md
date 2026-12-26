@@ -36,6 +36,5 @@ These depend on the host, so they belong to the deployment (T25, #36):
 
 ## Still to do
 
-- Privacy notice for donors, linked from the donation form (#68).
 - A way for managers to record that somebody unsubscribed, without SQL (#69).
 - Automatic clean-up under the retention rules (#70).
