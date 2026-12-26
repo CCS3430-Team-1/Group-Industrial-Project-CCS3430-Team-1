@@ -1,6 +1,8 @@
 import { createApp } from "./app.js";
 import { loadConfig } from "./config.js";
 import { createPrismaClient, isDatabaseUp } from "./db.js";
+import { PrismaAdminRepository } from "./modules/admin/admin.repository.js";
+import { AdminService } from "./modules/admin/admin.service.js";
 import { createPrismaUserStore } from "./modules/auth/user-store.js";
 import { PrismaContentRepository } from "./modules/content/content.repository.js";
 import { ContentService } from "./modules/content/content.service.js";
@@ -45,6 +47,7 @@ const app = createApp({
   paymentEvents,
   subscriptions,
   content: new ContentService(new PrismaContentRepository(prisma)),
+  admin: new AdminService(new PrismaAdminRepository(prisma)),
   isDatabaseUp: () => isDatabaseUp(prisma),
 });
 

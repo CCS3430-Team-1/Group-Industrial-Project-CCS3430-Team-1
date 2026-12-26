@@ -1,0 +1,118 @@
+import type { Prisma, PrismaClient } from "@prisma/client";
+import type { DonationStatus, DonationType } from "../donations/donation.types.js";
+import type { DonationFilters } from "./admin.schema.js";
+
+/** `AdminDonation` in the contract, with dates not yet turned into text. */
+export interface AdminDonationRow {
+  ref: string;
+  createdAt: Date;
+  paidAt: Date | null;
+  fullName: string;
+  email: string;
+  amountCents: number;
+  type: DonationType;
+  status: DonationStatus;
+  newsletterOptIn: boolean;
+}
+
+/** `OptIn` in the contract, with the date not yet turned into text. */
+export interface OptInRow {
+  fullName: string;
+  email: string;
+  optInAt: Date;
+}
+
+export interface Slice {
+  skip: number;
+  take: number;
+}
+
+/** Read-only access to donor data for managers. Lists are newest first; no slice means every row. */
+export interface AdminRepository {
+  countDonations(filters: DonationFilters): Promise<number>;
+  findDonations(filters: DonationFilters, slice?: Slice): Promise<AdminDonationRow[]>;
+  countOptIns(q?: string): Promise<number>;
+  findOptIns(q?: string, slice?: Slice): Promise<OptInRow[]>;
+}
+
+/** Donors whose name or e-mail contains `q`, in any case. */
+function donorMatches(q: string | undefined): Prisma.DonorWhereInput {
+  if (!q) return {};
+  // Prisma passes LIKE wildcards through, and `_` is common in e-mail addresses.
+  const contains = { contains: q.replace(/[\\%_]/g, "\\$&"), mode: "insensitive" } as const;
+  return { OR: [{ fullName: contains }, { email: contains }] };
+}
+
+function donationWhere({ status, type, from, to, q }: DonationFilters): Prisma.DonationWhereInput {
+  return {
+    status,
+    type,
+    createdAt: {
+      gte: from ? startOfDay(from) : undefined,
+      // `to` is inclusive: everything before the next day starts.
+      lt: to ? startOfDay(to, 1) : undefined,
+    },
+    donor: donorMatches(q),
+  };
+}
+
+/** Start of a `yyyy-mm-dd` day in UTC, like every date in the API (ADR 0001). */
+function startOfDay(date: string, plusDays = 0): Date {
+  const start = new Date(`${date}T00:00:00.000Z`);
+  start.setUTCDate(start.getUTCDate() + plusDays);
+  return start;
+}
+
+/** Every opt-in is saved with its time; a row without one is no proof of consent. */
+const optInWhere = (q?: string): Prisma.DonorWhereInput => ({
+  newsletterOptIn: true,
+  optInAt: { not: null },
+  ...donorMatches(q),
+});
+
+export class PrismaAdminRepository implements AdminRepository {
+  constructor(private readonly prisma: PrismaClient) {}
+
+  countDonations(filters: DonationFilters): Promise<number> {
+    return this.prisma.donation.count({ where: donationWhere(filters) });
+  }
+
+  async findDonations(filters: DonationFilters, slice?: Slice): Promise<AdminDonationRow[]> {
+    const rows = await this.prisma.donation.findMany({
+      where: donationWhere(filters),
+      // The id settles ties, so no row is repeated or skipped between pages.
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      select: {
+        publicRef: true,
+        createdAt: true,
+        paidAt: true,
+        amountCents: true,
+        type: true,
+        status: true,
+        donor: { select: { fullName: true, email: true, newsletterOptIn: true } },
+      },
+      ...slice,
+    });
+    return rows.map(({ publicRef, donor, type, status, ...row }) => ({
+      ref: publicRef,
+      ...row,
+      ...donor,
+      type: type as DonationType,
+      status: status as DonationStatus,
+    }));
+  }
+
+  countOptIns(q?: string): Promise<number> {
+    return this.prisma.donor.count({ where: optInWhere(q) });
+  }
+
+  async findOptIns(q?: string, slice?: Slice): Promise<OptInRow[]> {
+    const rows = await this.prisma.donor.findMany({
+      where: optInWhere(q),
+      orderBy: [{ optInAt: "desc" }, { id: "desc" }],
+      select: { fullName: true, email: true, optInAt: true },
+      ...slice,
+    });
+    return rows.flatMap(({ optInAt, ...row }) => (optInAt ? [{ ...row, optInAt }] : []));
+  }
+}

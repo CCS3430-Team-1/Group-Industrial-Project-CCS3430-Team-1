@@ -69,7 +69,7 @@ describe("area guards in the app", () => {
   it.each([
     ["/api/v1/admin/donations", undefined, 401],
     ["/api/v1/admin/donations", "reporter", 403],
-    ["/api/v1/admin/donations", "manager", 404], // passes the guard; route not built yet
+    ["/api/v1/admin/donations", "manager", 200],
     ["/api/v1/admin/opt-ins/export", "reporter", 403],
     ["/api/v1/reports/totals", undefined, 401],
     ["/api/v1/reports/totals", "reporter", 404],
