@@ -2,6 +2,7 @@ import "dotenv/config";
 import * as argon2 from "argon2";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
+import { DEFAULT_CONTENT } from "./setup-data.js";
 
 const connectionString = process.env.DATABASE_URL;
 if (!connectionString) {
@@ -135,62 +136,7 @@ async function main() {
   });
 
   // 5. Seed PageContent blocks in 'en' and 'el' (jsonb values)
-  // English copy, IBAN and holder come from WE LEAD's donate PDF and About Us page (#6).
-  // Greek copy is our translation, pending review by WE LEAD.
-  const blocks = [
-    {
-      key: "whyDonate",
-      locale: "en",
-      value: {
-        text: "Thank you for being part of our mission and helping us empower all women to shape the future of everything! Our work is driven by the belief that a more diverse and inclusive tech industry is not only the right thing to do but also the smart thing to do. With your donation, we can continue our efforts to inspire, educate, and support women, equipping them with the necessary tools, resources, and opportunities for success.",
-      },
-    },
-    {
-      key: "whyDonate",
-      locale: "el",
-      value: {
-        text: "Σας ευχαριστούμε που είστε μέρος της αποστολής μας και μας βοηθάτε να ενδυναμώσουμε όλες τις γυναίκες να διαμορφώσουν το μέλλον των πάντων! Η δουλειά μας βασίζεται στην πεποίθηση ότι μια πιο ποικιλόμορφη και συμπεριληπτική βιομηχανία τεχνολογίας δεν είναι μόνο το σωστό αλλά και το έξυπνο. Με τη δωρεά σας, μπορούμε να συνεχίσουμε να εμπνέουμε, να εκπαιδεύουμε και να στηρίζουμε γυναίκες, δίνοντάς τους τα εργαλεία, τους πόρους και τις ευκαιρίες που χρειάζονται για να πετύχουν.",
-      },
-    },
-    {
-      key: "impactNumbers",
-      locale: "en",
-      value: [
-        { label: "bootcamp graduates secured tech roles", value: "3 in 4" },
-        { label: "people in our online community", value: "9,500+" },
-      ],
-    },
-    {
-      key: "impactNumbers",
-      locale: "el",
-      value: [
-        { label: "των αποφοίτων των bootcamp εργάζονται στην τεχνολογία", value: "3 στις 4" },
-        { label: "μέλη στην online κοινότητά μας", value: "9.500+" },
-      ],
-    },
-    {
-      key: "iban",
-      locale: "en",
-      value: { iban: "GR0801406610661002002033847" },
-    },
-    {
-      key: "iban",
-      locale: "el",
-      value: { iban: "GR0801406610661002002033847" },
-    },
-    {
-      key: "accountHolder",
-      locale: "en",
-      value: { name: "WE LEAD NON PROFIT CIVIL COMPANY" },
-    },
-    {
-      key: "accountHolder",
-      locale: "el",
-      value: { name: "WE LEAD ΑΣΤΙΚΗ ΜΗ ΚΕΡΔΟΣΚΟΠΙΚΗ ΕΤΑΙΡΕΙΑ" },
-    },
-  ];
-
-  for (const block of blocks) {
+  for (const block of DEFAULT_CONTENT) {
     await prisma.contentBlock.upsert({
       where: {
         key_locale: {

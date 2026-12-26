@@ -19,12 +19,12 @@ The platform checked against the [OWASP Top 10:2025](https://owasp.org/Top10/202
 
 ## Before the site is public
 
-These depend on the host, so they belong to the deployment (T25, #36):
+These depend on the host. The setup in `deploy/` ([guide](deployment.md)) takes care of all of them, and `deploy/check.sh` checks the first and the fifth from the outside. Tick them on the running site:
 
 - [ ] HTTPS on every page, with HTTP redirected and an HSTS header.
 - [ ] `NODE_ENV=production`, with its own `JWT_SECRET` and database password.
 - [ ] `TRUST_PROXY` equal to the real number of proxies. If it is too low, all donors share one limit. If it is too high, the limits can be avoided.
-- [ ] Staff accounts made with `npm run staff`. If demo data is seeded, set `SEED_STAFF_PASSWORD` first.
+- [ ] Staff accounts made with `npm run staff`. The seed script, with its public password, refuses to run in production. Demo data (`npm run setup -- --demo-data`) adds no accounts.
 - [ ] These headers on the pages of both apps: `Content-Security-Policy` with `frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`.
 - [ ] Logs and backups kept for 30 days.
 

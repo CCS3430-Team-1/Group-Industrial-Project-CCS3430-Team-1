@@ -12,6 +12,7 @@
     "db:up": "docker compose --project-directory ../.. -f ../../../docker-compose.yml up -d db",
     "db:schema": "npx prisma migrate dev",
     "db:seed": "npx tsx db/seed.ts",
+    "setup": "tsx db/setup.ts",
     "staff": "tsx db/staff.ts",
     "db:reset": "npx prisma migrate reset --force"
   },
