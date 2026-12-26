@@ -1,11 +1,41 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthApiError, type AuthClient, type StaffUser } from "./api/auth";
+import { fetchDonations } from "./api/donations";
 import { routes } from "./App";
 import { AuthProvider } from "./auth/AuthContext";
 import { paths } from "./routes";
+import type { DonationList } from "./types";
+
+vi.mock("./api/donations", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./api/donations")>()),
+  fetchDonations: vi.fn(),
+}));
+
+const DONATION_LIST: DonationList = {
+  items: [
+    {
+      ref: "d_8fK2xQ9mLp3T",
+      createdAt: "2026-12-01T10:00:00.000Z",
+      paidAt: "2026-12-01T10:01:00.000Z",
+      fullName: "Maria K.",
+      email: "maria.k@example.org",
+      amountCents: 5000,
+      type: "MONTHLY",
+      status: "PAID",
+      newsletterOptIn: true,
+    },
+  ],
+  page: 1,
+  pageSize: 25,
+  total: 1,
+};
+
+beforeEach(() => {
+  vi.mocked(fetchDonations).mockReset().mockResolvedValue(DONATION_LIST);
+});
 
 const MANAGER_USER: StaffUser = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -221,10 +251,7 @@ describe("Role-based route guards", () => {
       within(nav).getByRole("link", { name: "Reports" }),
     ).toBeInTheDocument();
 
-    // Donations table filters still work cleanly in the manager workspace.
-    await user.selectOptions(screen.getByLabelText("Status"), "FAILED");
-    expect(screen.queryByText("Maria K.")).not.toBeInTheDocument();
-    expect(screen.getAllByText("Anna D.").length).toBeGreaterThan(0);
+    expect(await screen.findByText("Maria K.")).toBeInTheDocument();
 
     await user.click(within(nav).getByRole("link", { name: "Opt-ins" }));
     expect(
@@ -238,84 +265,6 @@ describe("Role-based route guards", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: "Reports" }),
     ).toBeInTheDocument();
-  });
-
-  it("filters and sorts donations by email, reference, type, and inclusive date range", async () => {
-    const user = userEvent.setup();
-    const client = createMockAuthClient({
-      getCurrentUser: vi
-        .fn<AuthClient["getCurrentUser"]>()
-        .mockResolvedValue(MANAGER_USER),
-    });
-    renderAdminApp(paths.donations, client);
-
-    await screen.findByRole("heading", { level: 1, name: "Donations" });
-
-    let rows = screen.getAllByRole("row").slice(1);
-    expect(rows[0]).toHaveTextContent("WL-2026-003");
-    await user.selectOptions(screen.getByLabelText("Sort by"), "oldest");
-    rows = screen.getAllByRole("row").slice(1);
-    expect(rows[0]).toHaveTextContent("WL-2026-008");
-
-    const search = screen.getByLabelText("Search");
-    await user.type(search, "nikos.p@example.org");
-    expect(screen.getAllByText("Nikos P.").length).toBeGreaterThan(0);
-    expect(screen.queryByText("Maria K.")).not.toBeInTheDocument();
-
-    await user.clear(search);
-    await user.type(search, "WL-2026-012");
-    expect(screen.getByText("Ioanna L.")).toBeInTheDocument();
-    expect(screen.queryByText("Nikos P.")).not.toBeInTheDocument();
-
-    await user.clear(search);
-    await user.selectOptions(screen.getByLabelText("Sort by"), "newest");
-    await user.selectOptions(screen.getByLabelText("Type"), "Monthly");
-    expect(screen.getAllByText("Maria K.").length).toBeGreaterThan(0);
-    expect(screen.queryByText("Nikos P.")).not.toBeInTheDocument();
-
-    await user.selectOptions(screen.getByLabelText("Type"), "");
-    await user.type(screen.getByLabelText("From date"), "2026-12-02");
-    await user.type(screen.getByLabelText("To date"), "2026-12-03");
-    expect(screen.getByText("Nikos P.")).toBeInTheDocument();
-    expect(screen.getByText("Anna D.")).toBeInTheDocument();
-    expect(screen.queryByText("Maria K.")).not.toBeInTheDocument();
-  });
-
-  it("paginates donation rows on the frontend", async () => {
-    const user = userEvent.setup();
-    const client = createMockAuthClient({
-      getCurrentUser: vi
-        .fn<AuthClient["getCurrentUser"]>()
-        .mockResolvedValue(MANAGER_USER),
-    });
-    renderAdminApp(paths.donations, client);
-
-    await screen.findByRole("heading", { level: 1, name: "Donations" });
-
-    expect(screen.getAllByRole("row")).toHaveLength(9);
-    expect(screen.getByText("1–8 / 16")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Next" })).toBeEnabled();
-
-    await user.selectOptions(screen.getByLabelText("Rows per page"), "5");
-    expect(screen.getAllByRole("row")).toHaveLength(6);
-    expect(screen.getByText("1–5 / 16")).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "Next" }));
-    expect(screen.getAllByRole("row")).toHaveLength(6);
-    expect(screen.getByText("6–10 / 16")).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "Next" }));
-    expect(screen.getAllByRole("row")).toHaveLength(6);
-    expect(screen.getByText("11–15 / 16")).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "Next" }));
-    expect(screen.getAllByRole("row")).toHaveLength(2);
-    expect(screen.getByText("16–16 / 16")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
-
-    await user.click(screen.getByRole("button", { name: "Previous" }));
-    expect(screen.getByText("11–15 / 16")).toBeInTheDocument();
   });
 
   it("restricts REPORTER navigation to Reports and redirects / to /reports", async () => {
@@ -365,6 +314,7 @@ describe("Role-based route guards", () => {
       ).toBeInTheDocument();
       expect(screen.getByText("403 Forbidden")).toBeInTheDocument();
       expect(screen.queryByText("Maria K.")).not.toBeInTheDocument();
+      expect(fetchDonations).not.toHaveBeenCalled();
       expect(
         screen.queryByRole("heading", { level: 1, name: "Donations" }),
       ).not.toBeInTheDocument();

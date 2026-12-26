@@ -1,16 +1,31 @@
-const PAGE_SIZE_OPTIONS = [5, 8, 12, 20];
+const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
+
+const MAX_PAGE_BUTTONS = 5;
+
+interface DonationPaginationProps {
+  page: number;
+  pageSize: number;
+  total: number;
+  onPageChange: (page: number) => void;
+  onPageSizeChange: (pageSize: number) => void;
+}
+
+function getPageNumbers(page: number, totalPages: number): number[] {
+  const end = Math.min(totalPages, Math.max(1, page - 2) + MAX_PAGE_BUTTONS - 1);
+  const start = Math.max(1, end - MAX_PAGE_BUTTONS + 1);
+  return Array.from({ length: end - start + 1 }, (_, index) => start + index);
+}
 
 export function DonationPagination({
   page,
   pageSize,
   total,
-  rangeStart,
-  rangeEnd,
-  pageNumbers,
   onPageChange,
   onPageSizeChange,
-}) {
+}: DonationPaginationProps) {
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const rangeStart = total === 0 ? 0 : (page - 1) * pageSize + 1;
+  const rangeEnd = Math.min(page * pageSize, total);
 
   return (
     <footer className="admin-donation-pagination" aria-label="Donation pagination">
@@ -47,7 +62,7 @@ export function DonationPagination({
         </button>
 
         <div className="admin-donation-pagination__numbers">
-          {pageNumbers.map((pageNumber) => (
+          {getPageNumbers(page, totalPages).map((pageNumber) => (
             <button
               key={pageNumber}
               type="button"

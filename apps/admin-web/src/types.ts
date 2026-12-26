@@ -1,19 +1,22 @@
-export type DonationStatus = "PAID" | "PENDING" | "FAILED";
+import type { components } from "../../../packages/api-client/src/generated/openapi";
 
-export type DonationType = "Monthly" | "One-off";
+export type Donation = components["schemas"]["AdminDonation"];
 
-export type PaymentMethod = "Card" | "Bank transfer" | "SEPA Direct Debit";
+export type DonationList = components["schemas"]["DonationPage"];
 
-export interface Donation {
-  id: string;
-  reference: string;
-  date: string;
-  donorName: string;
-  donorEmail: string;
-  type: DonationType;
-  method: PaymentMethod;
-  amount: number;
-  status: DonationStatus;
-  newsletterOptIn: boolean;
-  note?: string;
+export type DonationStatus = components["schemas"]["DonationStatus"];
+
+export type DonationType = components["schemas"]["DonationType"];
+
+export interface DonationFilterValues {
+  search: string;
+  status: DonationStatus | "";
+  type: DonationType | "";
+  fromDate: string;
+  toDate: string;
+}
+
+export interface DonationQuery extends DonationFilterValues {
+  page: number;
+  pageSize: number;
 }

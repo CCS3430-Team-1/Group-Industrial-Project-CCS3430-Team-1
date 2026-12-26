@@ -1,50 +1,85 @@
-import { useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Button,
   Card,
+  FormErrorSummary,
   Stack,
   StatusBadge,
   Table,
   type StatusTone,
   type TableColumn,
 } from "@welead/ui";
-import { DonationFilters } from "../components/DonationFilters.jsx";
-import { DonationPagination } from "../components/DonationPagination.jsx";
-import { INITIAL_DONATIONS } from "../sample data/donations";
-import type { Donation, DonationStatus } from "../types";
+import { DonationApiError, fetchDonations } from "../api/donations";
+import { useAuth } from "../auth/AuthContext";
+import { DonationFilters } from "../components/DonationFilters";
+import { DonationPagination } from "../components/DonationPagination";
+import { formatDate, formatEuros } from "../format";
+import type {
+  Donation,
+  DonationFilterValues,
+  DonationList,
+  DonationQuery,
+  DonationStatus,
+  DonationType,
+} from "../types";
 
-const INITIAL_DONATIONS_PAGE_SIZE = 8;
+const FILTER_DELAY_MS = 300;
+
+const VALID_YEAR = /^2\d{3}-/;
+
+const EMPTY_FILTERS: DonationFilterValues = {
+  search: "",
+  status: "",
+  type: "",
+  fromDate: "",
+  toDate: "",
+};
+
+const INITIAL_QUERY: DonationQuery = {
+  ...EMPTY_FILTERS,
+  page: 1,
+  pageSize: 25,
+};
 
 const STATUS_TONE: Record<DonationStatus, StatusTone> = {
   PAID: "success",
   PENDING: "warning",
   FAILED: "danger",
+  CANCELLED: "neutral",
+};
+
+const TYPE_LABEL: Record<DonationType, string> = {
+  ONE_OFF: "One-off",
+  MONTHLY: "Monthly",
 };
 
 const DONATION_COLUMNS: TableColumn<Donation>[] = [
-  { key: "date", header: "Date", cell: (row) => row.date },
   {
-    key: "reference",
-    header: "Reference",
-    cell: (row) => <code>{row.reference}</code>,
+    key: "createdAt",
+    header: "Date",
+    cell: (row) => formatDate(row.createdAt),
   },
   {
-    key: "donorName",
+    key: "ref",
+    header: "Reference",
+    cell: (row) => <code>{row.ref}</code>,
+  },
+  {
+    key: "fullName",
     header: "Donor",
     cell: (row) => (
       <div className="admin-donation-donor">
-        <span>{row.donorName}</span>
-        <span>{row.donorEmail}</span>
+        <span>{row.fullName}</span>
+        <span>{row.email}</span>
       </div>
     ),
   },
-  { key: "type", header: "Type", cell: (row) => row.type },
-  { key: "method", header: "Method", cell: (row) => row.method },
+  { key: "type", header: "Type", cell: (row) => TYPE_LABEL[row.type] },
   {
-    key: "amount",
+    key: "amountCents",
     header: "Amount",
     align: "right",
-    cell: (row) => `€${row.amount.toFixed(2)}`,
+    cell: (row) => formatEuros(row.amountCents),
   },
   {
     key: "status",
@@ -55,57 +90,90 @@ const DONATION_COLUMNS: TableColumn<Donation>[] = [
   },
 ];
 
-/** Manager-only donations view (ready to wire to `GET /api/v1/admin/donations` in T21). */
+interface DonationResult {
+  query: DonationQuery;
+  donations?: DonationList;
+  errorMessage?: string;
+}
+
+function getDateError({
+  fromDate,
+  toDate,
+}: DonationFilterValues): string | null {
+  if ([fromDate, toDate].some((date) => date && !VALID_YEAR.test(date))) {
+    return "Enter a year like 2026.";
+  }
+  if (fromDate && toDate && fromDate > toDate) {
+    return "The to date can't be before the from date.";
+  }
+  return null;
+}
+
+function getErrorMessage(error: unknown): string {
+  const status = error instanceof DonationApiError ? error.status : undefined;
+  if (status === 0) {
+    return "Can't reach the server. Check your connection and try again.";
+  }
+  if (status === 403) {
+    return "Your account doesn't have access to donations.";
+  }
+  return "Something went wrong. Please try again.";
+}
+
 export function DonationsPage() {
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
-  const [typeFilter, setTypeFilter] = useState("");
-  const [fromDate, setFromDate] = useState("");
-  const [toDate, setToDate] = useState("");
-  const [sortOrder, setSortOrder] = useState<"newest" | "oldest">("newest");
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(INITIAL_DONATIONS_PAGE_SIZE);
+  const { refreshSession } = useAuth();
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [dateError, setDateError] = useState<string | null>(null);
+  const [query, setQuery] = useState(INITIAL_QUERY);
+  const [result, setResult] = useState<DonationResult | null>(null);
+  const filterTimer = useRef<number | undefined>(undefined);
 
-  const filteredRows = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    return INITIAL_DONATIONS.filter((row) => {
-      const matchesStatus = !statusFilter || row.status === statusFilter;
-      const matchesType = !typeFilter || row.type === typeFilter;
-      const matchesQuery =
-        query.length === 0 ||
-        row.donorName.toLowerCase().includes(query) ||
-        row.donorEmail.toLowerCase().includes(query) ||
-        row.reference.toLowerCase().includes(query);
-      const matchesFromDate = !fromDate || row.date >= fromDate;
-      const matchesToDate = !toDate || row.date <= toDate;
-      return (
-        matchesStatus &&
-        matchesType &&
-        matchesQuery &&
-        matchesFromDate &&
-        matchesToDate
-      );
-    }).sort((left, right) =>
-      sortOrder === "newest"
-        ? right.date.localeCompare(left.date)
-        : left.date.localeCompare(right.date),
+  const isLoading = result?.query !== query;
+  const donations = result?.donations;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchDonations(query, controller.signal)
+      .then((nextDonations) => {
+        if (controller.signal.aborted) return;
+        setResult({ query, donations: nextDonations });
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        if (error instanceof DonationApiError && error.status === 401) {
+          void refreshSession();
+          return;
+        }
+        setResult({ query, errorMessage: getErrorMessage(error) });
+      });
+    return () => controller.abort();
+  }, [query, refreshSession]);
+
+  useEffect(() => () => window.clearTimeout(filterTimer.current), []);
+
+  const applyFilters = (nextFilters: DonationFilterValues) => {
+    const nextDateError = getDateError(nextFilters);
+    setDateError(nextDateError);
+    if (nextDateError) return;
+    setQuery((current) => ({
+      ...current,
+      ...nextFilters,
+      search: nextFilters.search.trim(),
+      page: 1,
+    }));
+  };
+
+  const handleFilterChange = (changes: Partial<DonationFilterValues>) => {
+    const nextFilters = { ...filters, ...changes };
+    setFilters(nextFilters);
+    window.clearTimeout(filterTimer.current);
+    filterTimer.current = window.setTimeout(
+      () => applyFilters(nextFilters),
+      FILTER_DELAY_MS,
     );
-  }, [fromDate, search, sortOrder, statusFilter, toDate, typeFilter]);
+  };
 
-  const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
-  const pageNumbers = useMemo(() => {
-    const maxButtons = 5;
-    let start = Math.max(1, page - 2);
-    const end = Math.min(totalPages, start + maxButtons - 1);
-    start = Math.max(1, end - maxButtons + 1);
-    return Array.from({ length: end - start + 1 }, (_, index) => start + index);
-  }, [page, totalPages]);
-  const rangeStart = filteredRows.length === 0 ? 0 : (page - 1) * pageSize + 1;
-  const rangeEnd = Math.min(page * pageSize, filteredRows.length);
-  const visibleRows = filteredRows.slice(
-    (page - 1) * pageSize,
-    page * pageSize,
-  );
+  const handleRetry = () => setQuery((current) => ({ ...current }));
 
   return (
     <Stack gap="md">
@@ -113,8 +181,7 @@ export function DonationsPage() {
         <div>
           <h1 className="admin-page-heading">Donations</h1>
           <p className="admin-page-description">
-            Search, filter, update payment status, and export donation records
-            to CSV.
+            Search and filter donation records.
           </p>
         </div>
         <span className="admin-role">Manager access</span>
@@ -122,7 +189,7 @@ export function DonationsPage() {
 
       <Card
         title="Donation list"
-        subtitle="Connected to the manager workspace; full server filtering and export arrive in T21."
+        subtitle="Newest donations first."
         actions={
           <Button variant="secondary" size="sm" disabled>
             Export CSV
@@ -131,63 +198,62 @@ export function DonationsPage() {
       >
         <Stack gap="md">
           <DonationFilters
-            search={search}
-            status={statusFilter}
-            type={typeFilter}
-            fromDate={fromDate}
-            toDate={toDate}
-            sortOrder={sortOrder}
-            onSearchChange={(value) => {
-              setSearch(value);
-              setPage(1);
-            }}
-            onStatusChange={(value) => {
-              setStatusFilter(value);
-              setPage(1);
-            }}
-            onTypeChange={(value) => {
-              setTypeFilter(value);
-              setPage(1);
-            }}
-            onFromDateChange={(value) => {
-              setFromDate(value);
-              setPage(1);
-            }}
-            onToDateChange={(value) => {
-              setToDate(value);
-              setPage(1);
-            }}
-            onSortOrderChange={(value) => {
-              setSortOrder(value as "newest" | "oldest");
-              setPage(1);
-            }}
+            filters={filters}
+            dateError={dateError}
+            onFilterChange={handleFilterChange}
           />
 
-          <div className="admin-donations-list">
-            <Table
-              caption="Donation records"
-              hideCaption
-              columns={DONATION_COLUMNS}
-              data={visibleRows}
-              rowKey={(row, index) => `${row.id}-${index}`}
-              emptyMessage="No matching donations."
-              striped
-              className="admin-donations-table"
-            />
-            <DonationPagination
-              page={page}
-              pageSize={pageSize}
-              total={filteredRows.length}
-              rangeStart={rangeStart}
-              rangeEnd={rangeEnd}
-              pageNumbers={pageNumbers}
-              onPageChange={setPage}
-              onPageSizeChange={(nextPageSize) => {
-                setPageSize(nextPageSize);
-                setPage(1);
-              }}
-            />
-          </div>
+          {result?.errorMessage ? (
+            <Stack gap="md" align="start">
+              <FormErrorSummary
+                title="Unable to load donations"
+                message={result.errorMessage}
+              />
+              <Button
+                variant="secondary"
+                size="sm"
+                loading={isLoading}
+                onClick={handleRetry}
+              >
+                Try again
+              </Button>
+            </Stack>
+          ) : (
+            <div
+              className={
+                isLoading && donations
+                  ? "admin-donations-list admin-donations-list--loading"
+                  : "admin-donations-list"
+              }
+              aria-busy={isLoading}
+            >
+              <Table
+                caption="Donation records"
+                hideCaption
+                columns={DONATION_COLUMNS}
+                data={donations?.items ?? []}
+                rowKey={(row) => row.ref}
+                loading={!donations}
+                loadingMessage="Loading donations..."
+                emptyMessage="No matching donations."
+                striped
+                className="admin-donations-table"
+              />
+              {donations && (
+                <DonationPagination
+                  page={donations.page}
+                  pageSize={donations.pageSize}
+                  total={donations.total}
+                  onPageChange={(page) =>
+                    setQuery((current) => ({ ...current, page }))
+                  }
+                  onPageSizeChange={(pageSize) =>
+                    setQuery((current) => ({ ...current, pageSize, page: 1 }))
+                  }
+                />
+              )}
+            </div>
+          )}
         </Stack>
       </Card>
     </Stack>
