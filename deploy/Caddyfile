@@ -1,0 +1,45 @@
+# The donation site and the staff site, with /api passed on to the API.
+# Caddy gets and renews the HTTPS certificates itself and redirects HTTP to HTTPS.
+
+(site) {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	header -Server
+
+	# The API sets its own security headers.
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+
+	handle {
+		root * /srv/{args[0]}
+		header {
+			Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+			X-Content-Type-Options nosniff
+			Referrer-Policy strict-origin-when-cross-origin
+		}
+
+		# The names of these files change with their content.
+		handle /assets/* {
+			@found file
+			header @found Cache-Control "public, max-age=31536000, immutable"
+			file_server
+		}
+		# Every other address is a page of the app.
+		handle {
+			header Cache-Control no-cache
+			try_files {path} /index.html
+			file_server
+		}
+	}
+}
+
+{$PUBLIC_SITE} {
+	header X-Robots-Tag "{$ROBOTS:noindex}"
+	import site public
+}
+
+{$ADMIN_SITE} {
+	header X-Robots-Tag noindex
+	import site admin
+}

@@ -11,6 +11,7 @@ Express + TypeScript API (see `docs/adr/0001-architecture-and-api-contract.md` a
 | `npm start` | Runs the build. |
 | `npm test` | Unit tests (vitest + supertest). No database needed. |
 | `npm run db:schema` / `db:seed` / `db:reset` | Prisma migrations and seed data. |
+| `npm run setup` | Adds the donation page content if there is none. With `-- --demo-data` also invented donors and donations, only for the demo. Used on servers, where the seed script refuses to run. |
 | `npm run staff` | Creates staff accounts, resets their passwords or turns them off (below). |
 
 The database must be in the UTC time zone (the default of the `postgres` Docker image). The API checks this when it
@@ -18,7 +19,7 @@ starts, because times would otherwise be stored shifted.
 
 Environment: `DATABASE_URL`, `JWT_SECRET` (at least 32 characters), and optionally `PORT`,
 `COOKIE_SECURE` (`false` only for plain-HTTP local testing) and `TRUST_PROXY` (number of proxies in
-front of the API, e.g. `1` behind the Nginx `web` container). With `NODE_ENV=production` the API
+front of the API, e.g. `1` behind the `web` container in `deploy/`). With `NODE_ENV=production` the API
 requires `TRUST_PROXY` and refuses `COOKIE_SECURE=false` and the `JWT_SECRET` from `.env.example`
 (see `docs/security.md`). Payment settings are under
 [Payments](#payments-hosted-checkout-t11) and [Webhooks and monthly donations](#webhooks-and-monthly-donations-t12),

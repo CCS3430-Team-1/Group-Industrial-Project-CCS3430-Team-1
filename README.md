@@ -203,6 +203,7 @@ All front-end interfaces consume **[`@welead/ui`](packages/ui/README.md)**, buil
 ├── docs/
 │   ├── adr/                   # Architecture Decision Records (ADR 0001)
 │   ├── assets/                # Banner & live application screenshots
+│   ├── deployment.md          # How to put the platform on a server
 │   ├── newsletter.md          # Staff guide: opt-ins CSV to newsletter service
 │   ├── privacy.md             # What is stored about donors and for how long
 │   ├── requirements.md        # Original WE LEAD client brief
@@ -210,9 +211,10 @@ All front-end interfaces consume **[`@welead/ui`](packages/ui/README.md)**, buil
 │   ├── soul-handoff.md        # Go-live checklist and message to SOUL
 │   └── test-plan.md           # What is tested where
 ├── e2e/                       # Playwright tests of both sites with the real API
+├── deploy/                    # Docker Compose setup for a server: Caddy (HTTPS), API, database, backups
 ├── payment-poc/               # Early Viva Smart Checkout proof-of-concept
 ├── docker-compose.yml         # Local Postgres, API, Mailpit, and Prism mock services
-└── .github/workflows/ci.yml   # Automated CI for api, ui, public-web, admin-web, and e2e
+└── .github/workflows/ci.yml   # Automated CI for api, ui, public-web, admin-web, e2e, and deployment
 ```
 
 ---
@@ -306,7 +308,7 @@ npm ci && npm run dev
 
 ## Testing & CI
 
-Every pull request runs five parallel GitHub Actions jobs defined in [`.github/workflows/ci.yml`](.github/workflows/ci.yml):
+Every pull request runs six parallel GitHub Actions jobs defined in [`.github/workflows/ci.yml`](.github/workflows/ci.yml):
 
 | CI Job | Directory | Checks |
 |---|---|---|
@@ -315,6 +317,7 @@ Every pull request runs five parallel GitHub Actions jobs defined in [`.github/w
 | `public-web` | `apps/public-web` | Builds `@welead/ui`, `npm ci`, `eslint`, `tsc --noEmit`, `vitest`, `vite build` |
 | `admin-web` | `apps/admin-web` | Builds `@welead/ui`, `npm ci`, `eslint`, `tsc --noEmit`, `vitest`, `vite build` |
 | `e2e` | `e2e` | Playwright tests of both sites with the real API ([test plan](docs/test-plan.md)) |
+| `deployment` | `deploy` | Starts the server setup with Docker and checks HTTPS, headers, login, demo data, backup and restore |
 
 Run everything locally:
 
@@ -343,6 +346,7 @@ Run everything locally:
 - **[`@welead/ui` Component Guide](packages/ui/README.md)** — Usage and component inventory for front-end contributors
 - **[Security Checklist](docs/security.md)** — OWASP Top 10 review and what to set before going public
 - **[Privacy Note](docs/privacy.md)** — Stored personal data, newsletter consent, and retention rules
+- **[Deployment Guide](docs/deployment.md)** — How to put the platform on a server, with HTTPS, backups and demo data
 - **[Test Plan](docs/test-plan.md)** — What is tested where, and how to run the end-to-end tests
 - **[Accessibility Check](docs/accessibility.md)** — What was checked on the donation site, what was fixed, and what is still open
 - **[Newsletter Guide](docs/newsletter.md)** — How staff export opt-ins and import them into the newsletter service

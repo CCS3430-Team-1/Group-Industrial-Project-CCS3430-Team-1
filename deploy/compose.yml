@@ -1,0 +1,132 @@
+# The whole platform on one server. Guide: docs/deployment.md.
+# Run from this folder: docker compose up -d --build
+
+name: welead
+
+# Kept by the server's journal, which deletes them after 30 days (see the guide).
+x-logging: &logging
+  driver: journald
+  options:
+    tag: "{{.Name}}"
+
+x-database-url: &database-url postgresql://welead:${POSTGRES_PASSWORD:?set it in .env}@db:5432/welead_donations
+
+services:
+  # The only service that can be reached from the internet.
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/web.Dockerfile
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      PUBLIC_SITE: ${PUBLIC_SITE:?set it in .env}
+      ADMIN_SITE: ${ADMIN_SITE:?set it in .env}
+      ROBOTS: ${ROBOTS:-noindex}
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+    logging: *logging
+
+  api:
+    build: ../apps/api
+    image: welead-api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      # Caddy, and nothing else, is in front of the API.
+      TRUST_PROXY: 1
+      DATABASE_URL: *database-url
+      JWT_SECRET: ${JWT_SECRET:?set it in .env}
+      PAYMENT_PROVIDER: viva
+      VIVA_ENV: ${VIVA_ENV:-demo}
+      VIVA_CLIENT_ID: ${VIVA_CLIENT_ID:?set it in .env}
+      VIVA_CLIENT_SECRET: ${VIVA_CLIENT_SECRET:?set it in .env}
+      VIVA_SOURCE_CODE: ${VIVA_SOURCE_CODE:?set it in .env}
+      VIVA_MERCHANT_ID: ${VIVA_MERCHANT_ID:?set it in .env}
+      VIVA_API_KEY: ${VIVA_API_KEY:?set it in .env}
+      RENEWALS_ENABLED: ${RENEWALS_ENABLED:-true}
+      DONOR_CLEANUP_ENABLED: ${DONOR_CLEANUP_ENABLED:-true}
+      SMTP_HOST: ${SMTP_HOST:?set it in .env}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:?set it in .env}
+      WELEAD_NOTIFY_EMAIL: ${WELEAD_NOTIFY_EMAIL:?set it in .env}
+      CANCEL_PAGE_URL: https://${PUBLIC_SITE}/donation/cancel
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+    logging: *logging
+
+  # Runs once at every start: brings the database up to date and adds the page
+  # content if there is none. It never changes content that is already there.
+  setup:
+    image: welead-api
+    build: ../apps/api
+    command: sh -c "npx prisma migrate deploy && npm run setup"
+    environment:
+      DATABASE_URL: *database-url
+    depends_on:
+      db:
+        condition: service_healthy
+    logging: *logging
+
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: welead
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: welead_donations
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U welead -d welead_donations"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    logging: *logging
+
+  # A copy of the database every day, kept for 30 days.
+  backup:
+    image: postgres:16
+    restart: unless-stopped
+    entrypoint: ["bash", "/backup.sh"]
+    environment:
+      PGHOST: db
+      PGUSER: welead
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: welead_donations
+    volumes:
+      - ./backup.sh:/backup.sh:ro
+      - ./backups:/backups
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+    logging: *logging
+
+  # Test inbox for the demo: keeps every e-mail, so none reaches a real person.
+  # Only started with COMPOSE_PROFILES=test-inbox.
+  mail:
+    image: axllent/mailpit:v1.34
+    profiles: ["test-inbox"]
+    restart: unless-stopped
+    environment:
+      MP_MAX_AGE: 30d
+    ports:
+      # The server itself only: it shows names and e-mail addresses.
+      - "127.0.0.1:8025:8025"
+    logging: *logging
+
+volumes:
+  db_data:
+  caddy_data:
+  caddy_config:

@@ -103,7 +103,7 @@ Change rule: any change to `openapi.yaml` is made in a pull request approved by 
 - The renewal job adds a scheduled task that must be tested (T12, #23); the assumption in #23 that the provider renews by itself is replaced by this decision.
 - Receipts (#8): decided. Donors get a donation certificate, not a tax receipt (product-owner answer in #11). It is a PDF attached to the confirmation e-mail of every payment (T27, #38).
 - Newsletter (#9): opt-ins are exported as CSV through `GET /admin/opt-ins/export`, with no direct connection. This is the fallback set in T27 (#38), used because no WE LEAD decision was recorded by week 10. The workflow is in `docs/newsletter.md`.
-- Still open, handled later: demo host (#36).
+- Demo host (#36): any Linux server with Docker, see `docs/deployment.md`. The `web` container uses Caddy instead of Nginx, because Caddy gets and renews the HTTPS certificates itself. The server has its own Compose file (`deploy/compose.yml`), without development defaults.
 
 ## Sign-off
 

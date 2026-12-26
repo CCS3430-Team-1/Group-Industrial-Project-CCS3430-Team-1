@@ -1,0 +1,3 @@
+# These run in Linux containers, which do not accept Windows line endings.
+*.sh text eol=lf
+deploy/Caddyfile text eol=lf
