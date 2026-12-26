@@ -1,69 +1,162 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
-import { formatDonationCount, formatEuros, formatMonth, formatWholeEuros } from "../reports/format";
-import { SAMPLE_SPLIT, SAMPLE_TOTALS, SAMPLE_TREND } from "../reports/sampleReport";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AuthApiError, type AuthClient, type StaffUser } from "../api/auth";
+import { reportsApi, type ReportFigures } from "../api/reportsClient";
+import { AuthProvider } from "../auth/AuthContext";
+import { saveFile } from "../saveFile";
 import { ReportsPage } from "./ReportsPage";
 
+vi.mock("../saveFile", () => ({ saveFile: vi.fn() }));
+
+const REPORTER_USER: StaffUser = {
+  id: "22222222-2222-4222-8222-222222222222",
+  email: "reporter@welead.org",
+  role: "REPORTER",
+};
+
+const FIGURES: ReportFigures = {
+  totals: {
+    totalAmountCents: 31200,
+    donationCount: 6,
+    averageAmountCents: 5200,
+  },
+  months: [
+    { month: "2026-10", amountCents: 10000, count: 2 },
+    { month: "2026-11", amountCents: 10000, count: 1 },
+    { month: "2026-12", amountCents: 11200, count: 3 },
+  ],
+  split: {
+    oneOff: { count: 4, amountCents: 21200 },
+    monthly: { count: 2, amountCents: 10000 },
+  },
+};
+
+const NO_FIGURES: ReportFigures = {
+  totals: { totalAmountCents: 0, donationCount: 0, averageAmountCents: 0 },
+  months: [],
+  split: {
+    oneOff: { count: 0, amountCents: 0 },
+    monthly: { count: 0, amountCents: 0 },
+  },
+};
+
+const getFigures = vi.spyOn(reportsApi, "getFigures");
+
+function renderPage() {
+  const client: AuthClient = {
+    getCurrentUser: vi
+      .fn<AuthClient["getCurrentUser"]>()
+      .mockResolvedValue(null),
+    login: vi.fn<AuthClient["login"]>(),
+    logout: vi.fn<AuthClient["logout"]>(),
+  };
+  render(
+    <AuthProvider client={client} initialUser={REPORTER_USER}>
+      <ReportsPage />
+    </AuthProvider>,
+  );
+  return client;
+}
+
 describe("ReportsPage", () => {
-  it("shows the three totals", () => {
-    render(<ReportsPage />);
-
-    expect(screen.getByText("Total donated").nextElementSibling).toHaveTextContent("€6,340.00");
-    expect(screen.getByText("Donations").nextElementSibling).toHaveTextContent("128");
-    expect(screen.getByText("Average donation").nextElementSibling).toHaveTextContent("€49.53");
+  beforeEach(() => {
+    vi.useFakeTimers({
+      now: new Date("2026-12-26T12:00:00Z"),
+      toFake: ["Date"],
+    });
+    getFigures.mockReset().mockResolvedValue(FIGURES);
+    vi.mocked(saveFile).mockReset();
   });
 
-  it("shows the monthly trend chart with every month described", () => {
-    render(<ReportsPage />);
-
-    expect(screen.getByRole("heading", { level: 2, name: "Monthly trend" })).toBeInTheDocument();
-    const chart = screen.getByRole("figure", { name: /^Monthly trend/ });
-    expect(chart.querySelector("svg")).toBeInTheDocument();
-    for (const item of SAMPLE_TREND.months) {
-      expect(chart).toHaveAccessibleName(expect.stringContaining(formatMonth(item.month)));
-    }
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
-  it("shows the one-off vs recurring chart with both amounts", () => {
-    render(<ReportsPage />);
+  it("shows the totals from the API with the change this month", async () => {
+    renderPage();
+    expect(screen.getByRole("status")).toHaveTextContent("Loading figures...");
 
-    expect(screen.getByRole("heading", { level: 2, name: "One-off vs recurring" })).toBeInTheDocument();
-    const chart = screen.getByRole("figure", { name: /^One-off vs recurring/ });
-    expect(chart).toHaveAccessibleName(expect.stringContaining("One-off: €4,520.00 from 88 donations"));
-    expect(chart).toHaveAccessibleName(expect.stringContaining("Monthly: €1,820.00 from 40 donations"));
-    expect(chart).toHaveTextContent("€4,520.00");
-    expect(chart).toHaveTextContent("€1,820.00");
+    const total = await screen.findByText("Total donated");
+    expect(total.nextElementSibling).toHaveTextContent("€312.00");
+    expect(screen.getByText("+12% this month")).toBeInTheDocument();
+    expect(screen.getByText("Donations").nextElementSibling).toHaveTextContent(
+      "6",
+    );
+    expect(
+      screen.getByText("Average donation").nextElementSibling,
+    ).toHaveTextContent("€52.00");
+    expect(screen.queryByText(/sample/i)).not.toBeInTheDocument();
   });
 
-  it("offers no edit actions and says the figures are samples", () => {
-    render(<ReportsPage />);
+  it("shows both charts and the months they cover", async () => {
+    renderPage();
 
-    const buttons = screen.getAllByRole("button");
-    expect(buttons).toHaveLength(1);
-    expect(buttons[0]).toHaveAccessibleName("Export CSV");
+    const trend = await screen.findByRole("figure", { name: /^Monthly trend/ });
+    expect(trend.querySelector("svg")).toBeInTheDocument();
+    expect(trend).toHaveAccessibleName(
+      expect.stringContaining("Dec 2026: €112.00 from 3 donations"),
+    );
+    expect(screen.getByText("Oct 2026 – Dec 2026")).toBeInTheDocument();
+    expect(
+      screen.getByRole("figure", { name: /^One-off vs recurring/ }),
+    ).toHaveAccessibleName(
+      expect.stringContaining("Monthly: €100.00 from 2 donations"),
+    );
+  });
+
+  it("offers one export and no edit actions", async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response("month\r\n", {
+        headers: {
+          "Content-Type": "text/csv; charset=utf-8",
+          "Content-Disposition":
+            'attachment; filename="monthly-report-2026-12-26.csv"',
+        },
+      }),
+    );
+    renderPage();
+
+    await user.click(await screen.findByRole("button", { name: "Export CSV" }));
+    await waitFor(() => expect(saveFile).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(saveFile).mock.calls[0]?.[0]).toBe(
+      "monthly-report-2026-12-26.csv",
+    );
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/v1/reports/export");
+    expect(screen.getAllByRole("button")).toHaveLength(1);
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
-    expect(screen.getByText(/Sample figures only/)).toBeInTheDocument();
-  });
-});
-
-describe("report figures", () => {
-  it("adds up across totals, trend and split", () => {
-    const { months } = SAMPLE_TREND;
-    const { oneOff, monthly } = SAMPLE_SPLIT;
-    const { totalAmountCents, donationCount, averageAmountCents } = SAMPLE_TOTALS;
-
-    expect(months.reduce((sum, item) => sum + item.amountCents, 0)).toBe(totalAmountCents);
-    expect(months.reduce((sum, item) => sum + item.count, 0)).toBe(donationCount);
-    expect(oneOff.amountCents + monthly.amountCents).toBe(totalAmountCents);
-    expect(oneOff.count + monthly.count).toBe(donationCount);
-    expect(Math.round(totalAmountCents / donationCount)).toBe(averageAmountCents);
+    fetchMock.mockRestore();
   });
 
-  it("formats money, months and counts", () => {
-    expect(formatEuros(4953)).toBe("€49.53");
-    expect(formatWholeEuros(50000)).toBe("€500");
-    expect(formatMonth("2026-11")).toBe("Nov 2026");
-    expect(formatDonationCount(1)).toBe("1 donation");
-    expect(formatDonationCount(2)).toBe("2 donations");
+  it("explains when there are no donations yet", async () => {
+    getFigures.mockResolvedValue(NO_FIGURES);
+    renderPage();
+
+    expect(await screen.findByText("No donations yet")).toBeInTheDocument();
+    expect(screen.queryByRole("figure")).not.toBeInTheDocument();
+    expect(screen.queryByText(/this month/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("explains a lost connection and loads on a second try", async () => {
+    const user = userEvent.setup();
+    getFigures.mockRejectedValueOnce(
+      new AuthApiError(0, "NETWORK_ERROR", "Unable to reach the server."),
+    );
+    renderPage();
+
+    expect(await screen.findByText(/Can't reach the server/)).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("€312.00")).toBeInTheDocument();
+  });
+
+  it("checks the session again when it has ended", async () => {
+    getFigures.mockRejectedValueOnce(
+      new AuthApiError(401, "UNAUTHORIZED", "Please sign in."),
+    );
+    const client = renderPage();
+
+    await waitFor(() => expect(client.getCurrentUser).toHaveBeenCalled());
   });
 });

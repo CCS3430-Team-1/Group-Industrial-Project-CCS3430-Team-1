@@ -1,55 +1,137 @@
-import { Card, Stack, StatusBadge } from "@welead/ui";
+import { Button, Card, FormErrorSummary, Stack, StatusBadge } from "@welead/ui";
+import {
+  reportsApi,
+  type ReportFigures,
+  type ReportPeriod,
+} from "../api/reportsClient";
+import { CsvDownloadButton } from "../components/CsvDownloadButton";
+import { formatEuros } from "../format";
 import { DonationSplitChart } from "../reports/DonationSplitChart";
-import { ExportCsvButton } from "../reports/ExportCsvButton";
-import { formatEuros } from "../reports/format";
+import {
+  formatMonthChange,
+  formatMonthRange,
+  getMonthChange,
+} from "../reports/format";
 import { MonthlyTrendChart } from "../reports/MonthlyTrendChart";
-import { SAMPLE_SPLIT, SAMPLE_TOTALS, SAMPLE_TREND } from "../reports/sampleReport";
 import "../styles/reports.css";
+import { useApiData } from "../useApiData";
 
-const TOTAL_CARDS = [
-  { label: "Total donated", value: formatEuros(SAMPLE_TOTALS.totalAmountCents) },
-  { label: "Donations", value: String(SAMPLE_TOTALS.donationCount) },
-  { label: "Average donation", value: formatEuros(SAMPLE_TOTALS.averageAmountCents) },
-];
+const ALL_TIME: ReportPeriod = {};
+
+function loadFigures(period: ReportPeriod, signal: AbortSignal) {
+  return reportsApi.getFigures(period, signal);
+}
+
+function ReportTotals({ totals, months }: ReportFigures) {
+  const change = getMonthChange(months);
+  const cards = [
+    { label: "Total donated", value: formatEuros(totals.totalAmountCents) },
+    { label: "Donations", value: String(totals.donationCount) },
+    {
+      label: "Average donation",
+      value: formatEuros(totals.averageAmountCents),
+    },
+  ];
+
+  return (
+    <div className="report-totals">
+      {cards.map((item, index) => (
+        <Card key={item.label}>
+          <p className="report-total__label">{item.label}</p>
+          <p className="report-total__value">{item.value}</p>
+          {index === 0 && change !== null && (
+            <p
+              className={`report-total__change ${change > 0 ? "report-total__change--up" : ""}`}
+            >
+              {formatMonthChange(change)}
+            </p>
+          )}
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+function ReportCharts({ months, split }: ReportFigures) {
+  if (months.length === 0) {
+    return (
+      <Card title="No donations yet">
+        <p className="admin-page-description">
+          The charts appear here after the first paid donation.
+        </p>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="report-charts">
+      <Card
+        title="Monthly trend"
+        subtitle={formatMonthRange(months)}
+        actions={
+          <CsvDownloadButton path="/reports/export" name="monthly-report" />
+        }
+      >
+        <MonthlyTrendChart months={months} />
+      </Card>
+      <Card title="One-off vs recurring" subtitle="Amount donated by type">
+        <DonationSplitChart split={split} />
+      </Card>
+    </div>
+  );
+}
 
 export function ReportsPage() {
+  const {
+    data: figures,
+    errorMessage,
+    isLoading,
+    retry,
+  } = useApiData(ALL_TIME, loadFigures);
+
   return (
     <Stack gap="md">
       <Stack direction="horizontal" align="center" justify="between" wrap>
         <div>
           <h1 className="admin-page-heading">Reports</h1>
           <p className="admin-page-description">
-            Read-only aggregated totals, monthly trends, and one-off versus monthly donation splits.
+            Read-only aggregated totals, monthly trends, and one-off versus
+            monthly donation splits.
           </p>
         </div>
         <StatusBadge tone="info">Read-only</StatusBadge>
       </Stack>
 
-      <div className="report-totals">
-        {TOTAL_CARDS.map((item) => (
-          <Card key={item.label}>
-            <p className="report-total__label">{item.label}</p>
-            <p className="report-total__value">{item.value}</p>
-          </Card>
-        ))}
-      </div>
-
-      <div className="report-charts">
-        <Card
-          title="Monthly trend"
-          subtitle="Amount donated each month"
-          actions={<ExportCsvButton />}
-        >
-          <MonthlyTrendChart trend={SAMPLE_TREND} />
-        </Card>
-        <Card title="One-off vs recurring" subtitle="Amount donated by type">
-          <DonationSplitChart split={SAMPLE_SPLIT} />
-        </Card>
-      </div>
-
-      <p className="admin-readonly-note">
-        Sample figures only. Real donation figures appear here once the reporting API is connected.
-      </p>
+      {errorMessage && (
+        <Stack gap="md" align="start">
+          <FormErrorSummary
+            title="Unable to load the figures"
+            message={errorMessage}
+          />
+          <Button
+            variant="secondary"
+            size="sm"
+            loading={isLoading}
+            onClick={retry}
+          >
+            Try again
+          </Button>
+        </Stack>
+      )}
+      {!errorMessage && !figures && (
+        <p className="admin-page-description" role="status">
+          Loading figures...
+        </p>
+      )}
+      {figures && (
+        <>
+          <ReportTotals {...figures} />
+          <ReportCharts {...figures} />
+          <p className="admin-readonly-note">
+            Only paid donations are counted, by payment date.
+          </p>
+        </>
+      )}
     </Stack>
   );
 }

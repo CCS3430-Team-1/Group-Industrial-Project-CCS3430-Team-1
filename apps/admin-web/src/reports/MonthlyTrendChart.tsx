@@ -1,15 +1,16 @@
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { formatDonationCount, formatEuros, formatMonth, formatWholeEuros } from "./format";
-import type { MonthlyTrend } from "./sampleReport";
+import type { ReportMonth } from "../api/reportsClient";
+import { formatEuros } from "../format";
+import { formatDonationCount, formatMonth, formatWholeEuros } from "./format";
 
 const CHART_SIZE = { width: 480, height: 260 };
 
 export interface MonthlyTrendChartProps {
-  trend: MonthlyTrend;
+  months: ReportMonth[];
 }
 
-export function MonthlyTrendChart({ trend }: MonthlyTrendChartProps) {
-  const rows = trend.months.map((item) => ({ ...item, label: formatMonth(item.month) }));
+export function MonthlyTrendChart({ months }: MonthlyTrendChartProps) {
+  const rows = months.map((item) => ({ ...item, label: formatMonth(item.month) }));
   const summary = rows
     .map((row) => `${row.label}: ${formatEuros(row.amountCents)} from ${formatDonationCount(row.count)}`)
     .join(". ");

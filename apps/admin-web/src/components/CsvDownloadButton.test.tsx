@@ -1,10 +1,26 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { AuthClient, StaffUser } from "../api/auth";
+import { AuthProvider } from "../auth/AuthContext";
 import { saveFile } from "../saveFile";
 import { CsvDownloadButton } from "./CsvDownloadButton";
 
 vi.mock("../saveFile", () => ({ saveFile: vi.fn() }));
+
+const MANAGER_USER: StaffUser = {
+  id: "11111111-1111-4111-8111-111111111111",
+  email: "manager@welead.org",
+  role: "MANAGER",
+};
+
+const getCurrentUser = vi.fn<AuthClient["getCurrentUser"]>();
+
+const AUTH_CLIENT: AuthClient = {
+  getCurrentUser,
+  login: vi.fn<AuthClient["login"]>(),
+  logout: vi.fn<AuthClient["logout"]>(),
+};
 
 const CSV_TEXT = "ref,fullName\r\nd_8fK2xQ9mLp3T,Maria K.\r\n";
 
@@ -20,7 +36,11 @@ function mockFetch() {
 
 async function clickExport() {
   const user = userEvent.setup();
-  render(<CsvDownloadButton path="/admin/donations/export" name="donations" />);
+  render(
+    <AuthProvider client={AUTH_CLIENT} initialUser={MANAGER_USER}>
+      <CsvDownloadButton path="/admin/donations/export" name="donations" />
+    </AuthProvider>,
+  );
   await user.click(screen.getByRole("button", { name: "Export CSV" }));
   return user;
 }
@@ -28,6 +48,7 @@ async function clickExport() {
 describe("CsvDownloadButton", () => {
   beforeEach(() => {
     vi.mocked(saveFile).mockClear();
+    getCurrentUser.mockReset().mockResolvedValue(null);
   });
 
   afterEach(() => {
@@ -66,7 +87,6 @@ describe("CsvDownloadButton", () => {
   it.each([
     [404, "Can't reach the server. Try again later."],
     [502, "Can't reach the server. Try again later."],
-    [401, "Your session has ended. Please sign in again."],
     [403, "You don't have access to this export."],
     [500, "The export failed. Please try again."],
   ])("explains a %i answer", async (status, message) => {
@@ -74,6 +94,15 @@ describe("CsvDownloadButton", () => {
     await clickExport();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(message);
+    expect(saveFile).not.toHaveBeenCalled();
+  });
+
+  it("checks the session again when it has ended", async () => {
+    mockFetch().mockResolvedValueOnce(new Response("{}", { status: 401 }));
+    await clickExport();
+
+    await waitFor(() => expect(getCurrentUser).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(saveFile).not.toHaveBeenCalled();
   });
 

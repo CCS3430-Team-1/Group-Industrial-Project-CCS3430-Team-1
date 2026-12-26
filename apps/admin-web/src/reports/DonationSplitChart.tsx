@@ -8,13 +8,14 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { formatDonationCount, formatEuros, formatWholeEuros } from "./format";
-import type { Split } from "./sampleReport";
+import type { ReportSplit } from "../api/reportsClient";
+import { formatEuros } from "../format";
+import { formatDonationCount, formatWholeEuros } from "./format";
 
 const CHART_SIZE = { width: 480, height: 260 };
 
 export interface DonationSplitChartProps {
-  split: Split;
+  split: ReportSplit;
 }
 
 export function DonationSplitChart({ split }: DonationSplitChartProps) {

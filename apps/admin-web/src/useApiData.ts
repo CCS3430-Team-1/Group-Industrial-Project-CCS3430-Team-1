@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { AuthApiError } from "./api/auth";
 import { ApiError } from "./api/request";
 import { useAuth } from "./auth/AuthContext";
 
@@ -16,8 +17,15 @@ export interface ApiDataState<Data> {
   retry: () => void;
 }
 
+function getStatus(error: unknown): number | undefined {
+  if (error instanceof ApiError || error instanceof AuthApiError) {
+    return error.status;
+  }
+  return undefined;
+}
+
 function getErrorMessage(error: unknown): string {
-  const status = error instanceof ApiError ? error.status : undefined;
+  const status = getStatus(error);
   if (status === 0) {
     return "Can't reach the server. Check your connection and try again.";
   }
@@ -44,7 +52,7 @@ export function useApiData<Query, Data>(
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
-        if (error instanceof ApiError && error.status === 401) {
+        if (getStatus(error) === 401) {
           void refreshSession();
           return;
         }
