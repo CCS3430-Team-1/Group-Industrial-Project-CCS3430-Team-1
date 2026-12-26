@@ -1,0 +1,16 @@
+{
+  "name": "welead-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "description": "End-to-end tests: the donation site, the staff site and the API together.",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^22.20.7",
+    "typescript": "~6.0.3"
+  }
+}
