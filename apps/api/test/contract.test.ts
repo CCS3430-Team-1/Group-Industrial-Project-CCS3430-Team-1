@@ -114,11 +114,21 @@ describe("SubscriptionCancel matches the contract", () => {
 
 describe("implemented endpoints are in the contract", () => {
   const implemented: [path: string, method: string, statuses: string[]][] = [
+    ["/admin/content", "get", ["200", "401", "403"]],
+    ["/admin/content", "put", ["200", "400", "401", "403"]],
+    ["/admin/donations", "get", ["200", "400", "401", "403"]],
+    ["/admin/donations/export", "get", ["200", "400", "401", "403"]],
+    ["/admin/opt-ins", "get", ["200", "400", "401", "403"]],
+    ["/admin/opt-ins/export", "get", ["200", "401", "403"]],
     ["/content", "get", ["200", "400", "500"]],
-    ["/donations", "post", ["201", "400", "502"]],
+    ["/donations", "post", ["201", "400", "429", "502"]],
     ["/donations/{ref}/status", "get", ["200", "404"]],
     ["/health", "get", ["200", "503"]],
     ["/payments/return", "post", ["200", "400", "404"]],
+    ["/reports/export", "get", ["200", "400", "401", "403"]],
+    ["/reports/monthly-trend", "get", ["200", "400", "401", "403"]],
+    ["/reports/split", "get", ["200", "400", "401", "403"]],
+    ["/reports/totals", "get", ["200", "400", "401", "403"]],
     ["/subscriptions/cancel", "post", ["200", "400", "404"]],
     ["/webhooks/viva", "get", ["200"]],
     ["/webhooks/viva", "post", ["200", "400", "500"]],

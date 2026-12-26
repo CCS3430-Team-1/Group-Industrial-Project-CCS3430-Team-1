@@ -82,6 +82,7 @@
         "long": "Use at most 254 characters."
       },
       "provider": "Our payment provider isn’t responding right now. Nothing has been charged. Please try again in a moment.",
+      "busy": "Too many donations were started from your connection. Nothing has been charged. Please try again in 15 minutes, or donate by bank transfer.",
       "network": "We couldn’t connect. Check your internet connection and try again.",
       "generic": "Something went wrong on our side. Nothing has been charged. Please try again."
     },
@@ -100,7 +101,7 @@
       "badge": "Payment confirmed",
       "title": "Thank you for supporting WE LEAD!",
       "text": "Your generosity directly empowers women and underrepresented groups to build thriving careers in technology.",
-      "email": "A confirmation is on its way to your email address.",
+      "email": "A confirmation with your donation certificate is on its way to your email address.",
       "monthly": "We’ll charge the same amount on the same day each month. Your confirmation email has a link to cancel anytime."
     },
     "failed": {
@@ -142,6 +143,26 @@
       "backToForm": "Return to donation form",
       "tryAgain": "Try payment again"
     }
+  },
+  "cancelMonthly": {
+    "confirm": {
+      "title": "Stop your monthly donation?",
+      "text": "We won’t start any more monthly charges. Donations you’ve already made stay with WE LEAD.",
+      "stop": "Stop monthly donation",
+      "stopping": "Stopping…",
+      "keep": "Keep my monthly donation"
+    },
+    "stopped": {
+      "title": "Your monthly donation has stopped",
+      "since": "Stopped on {{date}}",
+      "text": "We won’t start any more monthly charges. Thank you for supporting WE LEAD."
+    },
+    "unknown": {
+      "title": "This link doesn’t work",
+      "text": "Part of the link may be missing. Open it again from the first confirmation email of your monthly donation. If that doesn’t help, write to us at {{email}}.",
+      "action": "Email WE LEAD"
+    },
+    "error": "We couldn’t confirm that your monthly donation has stopped. Check your internet connection and try again. If the problem continues, write to us at {{email}}."
   },
   "notFound": {
     "title": "Page not found",

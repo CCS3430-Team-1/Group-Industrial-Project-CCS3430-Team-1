@@ -1,5 +1,6 @@
 import jwt from "jsonwebtoken";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
 import { loadConfig } from "../../src/config.js";
 import {
   SESSION_TTL_SECONDS,
@@ -83,5 +84,44 @@ describe("loadConfig", () => {
     expect(loadConfig({ JWT_SECRET: TEST_SECRET, COOKIE_SECURE: "false" }).auth.cookieSecure).toBe(
       false,
     );
+  });
+
+  describe("with NODE_ENV=production", () => {
+    const production = {
+      NODE_ENV: "production",
+      JWT_SECRET: TEST_SECRET,
+      TRUST_PROXY: "1",
+      PAYMENT_PROVIDER: "viva",
+      VIVA_CLIENT_ID: "id",
+      VIVA_CLIENT_SECRET: "secret",
+      VIVA_SOURCE_CODE: "1234",
+      VIVA_MERCHANT_ID: "merchant",
+      VIVA_API_KEY: "key",
+      SMTP_HOST: "smtp.example.test",
+      MAIL_FROM: "WE LEAD <donations@example.test>",
+      WELEAD_NOTIFY_EMAIL: "team@example.test",
+      CANCEL_PAGE_URL: "https://donate.example.test/donation/cancel",
+    };
+
+    it("starts with real settings", () => {
+      expect(loadConfig(production)).toMatchObject({ production: true, trustProxy: 1, auth: { cookieSecure: true } });
+      expect(loadConfig({ ...production, TRUST_PROXY: "0" }).trustProxy).toBe(0);
+    });
+
+    it.each([
+      ["the JWT_SECRET published in .env.example", { JWT_SECRET: "local-dev-only-secret-change-me-0123456789" }, /JWT_SECRET/],
+      ["cookies without Secure", { COOKIE_SECURE: "false" }, /COOKIE_SECURE/],
+      ["no TRUST_PROXY", { TRUST_PROXY: "" }, /TRUST_PROXY/],
+      ["a TRUST_PROXY that is not a number", { TRUST_PROXY: "true" }, /TRUST_PROXY/],
+    ])("refuses %s", (_name, change, message) => {
+      expect(() => loadConfig({ ...production, ...change })).toThrow(message);
+    });
+  });
+
+  it("recognises the development secret that is really in the repository", () => {
+    const published = readFileSync(new URL("../../../../.env.example", import.meta.url), "utf8");
+    const secret = /^JWT_SECRET=(.+)$/m.exec(published)![1]!.trim();
+    expect(() => loadConfig({ NODE_ENV: "production", JWT_SECRET: secret })).toThrow(/published development secret/);
+    expect(readFileSync(new URL("../../../../docker-compose.yml", import.meta.url), "utf8")).toContain(secret);
   });
 });

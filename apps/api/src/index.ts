@@ -1,6 +1,8 @@
 import { createApp } from "./app.js";
 import { loadConfig } from "./config.js";
-import { createPrismaClient, isDatabaseUp } from "./db.js";
+import { assertDatabaseInUtc, createPrismaClient, DatabaseTimeZoneError, isDatabaseUp } from "./db.js";
+import { PrismaAdminRepository } from "./modules/admin/admin.repository.js";
+import { AdminService } from "./modules/admin/admin.service.js";
 import { createPrismaUserStore } from "./modules/auth/user-store.js";
 import { PrismaContentRepository } from "./modules/content/content.repository.js";
 import { ContentService } from "./modules/content/content.service.js";
@@ -12,6 +14,8 @@ import { createSmtpMailer } from "./modules/emails/mailer.js";
 import { paidDonationEmails } from "./modules/emails/paid-emails.js";
 import { PaymentEventService } from "./modules/payments/payment-events.service.js";
 import { PrismaPaymentRepository } from "./modules/payments/payment.repository.js";
+import { PrismaReportRepository } from "./modules/reports/reports.repository.js";
+import { ReportService } from "./modules/reports/reports.service.js";
 import { SubscriptionService } from "./modules/subscriptions/subscription.service.js";
 import { createPaymentProvider, describePaymentConfig } from "./providers/index.js";
 
@@ -22,6 +26,13 @@ if (!connectionString) {
   throw new Error("DATABASE_URL is not set.");
 }
 const prisma = createPrismaClient(connectionString);
+try {
+  await assertDatabaseInUtc(prisma);
+} catch (err) {
+  if (err instanceof DatabaseTimeZoneError) throw err;
+  // Not reachable yet (still starting, for example): /health reports that.
+  console.warn("Could not check the database time zone: the database is not reachable yet.");
+}
 
 // loadConfig has already refused the stub provider in production.
 const payments = createPaymentProvider(config.payments);
@@ -45,6 +56,8 @@ const app = createApp({
   paymentEvents,
   subscriptions,
   content: new ContentService(new PrismaContentRepository(prisma)),
+  admin: new AdminService(new PrismaAdminRepository(prisma)),
+  reports: new ReportService(new PrismaReportRepository(prisma)),
   isDatabaseUp: () => isDatabaseUp(prisma),
 });
 

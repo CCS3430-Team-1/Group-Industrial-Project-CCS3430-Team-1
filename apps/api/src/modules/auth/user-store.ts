@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
+import { escapeLike } from "../../db.js";
 
 export interface StaffUser {
   id: string;
@@ -28,7 +29,8 @@ export function createPrismaUserStore(prisma: PrismaClient): UserStore {
   return {
     findByEmail: (email) =>
       prisma.user.findFirst({
-        where: { email: { equals: email, mode: "insensitive" } },
+        // Escaped: as a wildcard, `m_nager@…` would find manager@… and get its own login attempts.
+        where: { email: { equals: escapeLike(email), mode: "insensitive" } },
         select: staffUserFields,
       }),
     findById: (id) => prisma.user.findUnique({ where: { id }, select: staffUserFields }),

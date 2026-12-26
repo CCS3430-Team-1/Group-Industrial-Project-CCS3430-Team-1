@@ -2,6 +2,7 @@ import type { PrismaClient } from "@prisma/client";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { PrismaContentRepository } from "../src/modules/content/content.repository.js";
 import { ContentService } from "../src/modules/content/content.service.js";
+import { assertDatabaseInUtc } from "../src/db.js";
 import { PrismaDonationRepository } from "../src/modules/donations/donation.repository.js";
 import type { NewPendingDonation } from "../src/modules/donations/donation.types.js";
 import { startTestDatabase, type TestDatabase } from "./helpers/pglite.js";
@@ -41,6 +42,20 @@ const pending = (overrides: Partial<NewPendingDonation> & { ref: string }): NewP
     consentTextVersion: "v1.0",
     ...overrides.donor,
   },
+});
+
+describe("assertDatabaseInUtc", () => {
+  it("accepts UTC and refuses anything else", async () => {
+    await expect(assertDatabaseInUtc(prisma)).resolves.toBeUndefined();
+    try {
+      for (const zone of ["Europe/Athens", "Europe/London", "Etc/GMT-2"]) {
+        await db.pglite.exec(`SET TIME ZONE '${zone}'`);
+        await expect(assertDatabaseInUtc(prisma)).rejects.toThrow(`"${zone}" and must be UTC`);
+      }
+    } finally {
+      await db.pglite.exec("SET TIME ZONE 'UTC'");
+    }
+  });
 });
 
 describe("PrismaDonationRepository", () => {

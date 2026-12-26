@@ -1,5 +1,7 @@
 import { createServer, type Server } from "node:net";
+import { extractText, getMeta } from "unpdf";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import * as certificates from "../src/modules/emails/certificate.js";
 import { describeEmailConfig, loadEmailConfig, type EmailConfig } from "../src/modules/emails/email-config.js";
 import { CATALOGS, emailLocale, translator } from "../src/modules/emails/i18n.js";
 import { en, type MessageKey, type Messages } from "../src/modules/emails/locales/en.js";
@@ -7,6 +9,8 @@ import { createSmtpMailer, type EmailMessage, type Mailer } from "../src/modules
 import { paidDonationEmails } from "../src/modules/emails/paid-emails.js";
 import { cancelLink, donorConfirmation, staffNotification } from "../src/modules/emails/templates.js";
 import type { PaidDonation } from "../src/modules/payments/payment.types.js";
+
+vi.mock("../src/modules/emails/certificate.js", { spy: true });
 
 const CANCEL_PAGE = "http://localhost:5173/donation/cancel";
 const TOKEN = "Ab3_-xYz0123456789Ab3_-xYz0123456789Ab3_-xY";
@@ -51,7 +55,7 @@ afterEach(() => {
 
 describe("donor confirmation", () => {
   it("thanks the donor for a one-off donation with amount, date and reference", () => {
-    const email = donorConfirmation(paidDonation(), CANCEL_PAGE);
+    const email = donorConfirmation(paidDonation(), CANCEL_PAGE, false);
 
     expect(email.subject).toBe("Thank you for your donation to WE LEAD");
     expect(email.text).toBe(
@@ -77,7 +81,7 @@ describe("donor confirmation", () => {
   });
 
   it("gives a first monthly payment the cancel link and the next payment day", () => {
-    const email = donorConfirmation(firstMonthly(), CANCEL_PAGE);
+    const email = donorConfirmation(firstMonthly(), CANCEL_PAGE, false);
     const link = `${CANCEL_PAGE}?token=${TOKEN}`;
 
     expect(email.subject).toBe("Thank you for your monthly donation to WE LEAD");
@@ -89,7 +93,7 @@ describe("donor confirmation", () => {
   });
 
   it("points a renewal back to the first e-mail's link, which only that e-mail has", () => {
-    const email = donorConfirmation(renewal(), CANCEL_PAGE);
+    const email = donorConfirmation(renewal(), CANCEL_PAGE, false);
 
     expect(email.subject).toBe("Your monthly donation to WE LEAD");
     expect(email.text).toContain("We have received this month's payment");
@@ -99,7 +103,7 @@ describe("donor confirmation", () => {
   });
 
   it("leaves out the next payment and the cancel hint once the subscription has stopped", () => {
-    const email = donorConfirmation(renewal(null), CANCEL_PAGE);
+    const email = donorConfirmation(renewal(null), CANCEL_PAGE, false);
 
     expect(email.text).not.toContain("Next payment");
     expect(email.text).not.toContain("To stop your monthly donation");
@@ -109,6 +113,7 @@ describe("donor confirmation", () => {
     const email = donorConfirmation(
       paidDonation({ donor: { fullName: `<img src=x onerror="alert(1)"> O'Brien & Co`, email: "x@example.com" } }),
       CANCEL_PAGE,
+      false,
     );
 
     expect(email.html).toContain("Dear &lt;img src=x onerror=&quot;alert(1)&quot;&gt; O&#39;Brien &amp; Co,");
@@ -119,7 +124,7 @@ describe("donor confirmation", () => {
   it("is in English for a Greek donor until the Greek texts are complete", () => {
     withGreek({ "donor.greeting": "Αγαπητή/ε {name}," });
 
-    const email = donorConfirmation(paidDonation({ locale: "el" }), CANCEL_PAGE);
+    const email = donorConfirmation(paidDonation({ locale: "el" }), CANCEL_PAGE, false);
 
     expect(email.text).toContain("Dear Maria Papadopoulou,");
     expect(email.text).toContain("Amount: €20.00");
@@ -130,7 +135,7 @@ describe("donor confirmation", () => {
     // Stand-in translation: the English text marked, so every key is present.
     withGreek(Object.fromEntries(Object.entries(en).map(([key, text]) => [key, `[el] ${text}`])));
 
-    const email = donorConfirmation(paidDonation({ locale: "el" }), CANCEL_PAGE);
+    const email = donorConfirmation(paidDonation({ locale: "el" }), CANCEL_PAGE, false);
 
     expect(email.subject).toBe("[el] Thank you for your donation to WE LEAD");
     expect(email.text).toContain("[el] Dear Maria Papadopoulou,");
@@ -138,6 +143,56 @@ describe("donor confirmation", () => {
     expect(email.text).toContain("[el] Amount: 20,00\u00a0€");
     expect(email.text).toContain("[el] Date: 4 Δεκεμβρίου 2026");
     expect(email.html).toContain('<html lang="el">');
+  });
+});
+
+describe("donation certificate", () => {
+  const { donationCertificate } = certificates;
+  const read = async (content: Buffer) => {
+    const { totalPages, text } = await extractText(new Uint8Array(content), { mergePages: true });
+    return { totalPages, text: text.replace(/\s+/g, " ") };
+  };
+
+  it("names the donor, amount, date and reference, and is not a tax receipt", async () => {
+    const { filename, content } = await donationCertificate(paidDonation());
+
+    expect(filename).toBe("WE-LEAD-donation-certificate-d_7Hq2xK9pLm3N.pdf");
+    const { totalPages, text } = await read(content);
+    expect(totalPages).toBe(1);
+    expect(text).toContain("Certificate of donation");
+    expect(text).toContain("This certifies that Maria Papadopoulou donated €20.00 to WE LEAD on 4 December 2026.");
+    expect(text).toContain("Reference: d_7Hq2xK9pLm3N");
+    expect(text).toContain("This certificate is not a tax receipt and cannot be used for a tax deduction.");
+    expect(text).not.toContain("maria@example.com");
+    const { info } = await getMeta(new Uint8Array(content));
+    expect(info).toMatchObject({ Title: "Certificate of donation d_7Hq2xK9pLm3N", Author: "WE LEAD", Language: "en" });
+  });
+
+  it("uses the day in Greece", async () => {
+    // 22:30 UTC on the 31st is already the new year in Athens.
+    const { content } = await donationCertificate(paidDonation({ paidAt: new Date("2026-12-31T22:30:00Z") }));
+    expect((await read(content)).text).toContain("on 1 January 2027.");
+  });
+
+  it.each([
+    ["Greek", "Ελένη Παπαδοπούλου-Γεωργίου"],
+    ["accents and apostrophes", "Zoë O'Brien-Müller Şahin"],
+    ["the longest name", `${"Maria Konstantina ".repeat(6)}Papadopo`.padEnd(120, "u")],
+    ["the longest name without spaces", "W".repeat(120)],
+    ["line breaks", "Maria\nPapadopoulou"],
+  ])("fits a name with %s on one page", async (_name, fullName) => {
+    const { content } = await donationCertificate(paidDonation({ donor: { fullName, email: "x@example.com" } }));
+    const { totalPages, text } = await read(content);
+    expect(totalPages).toBe(1);
+    expect(text.replace(/ /g, "")).toContain(fullName.replace(/\s/g, ""));
+    expect(text).toContain("cannot be used for a tax deduction.");
+  });
+
+  it("is in Greek once every key is translated", async () => {
+    withGreek({ ...en, "certificate.title": "Βεβαίωση δωρεάς", "certificate.donated": "{amount} – {date}" });
+    const { text } = await read((await donationCertificate(paidDonation({ locale: "el" }))).content);
+    expect(text).toContain("Βεβαίωση δωρεάς");
+    expect(text).toContain("20,00 € – 4 Δεκεμβρίου 2026");
   });
 });
 
@@ -229,12 +284,18 @@ describe("paidDonationEmails", () => {
     await paidDonationEmails(mailer, settings)(firstMonthly());
 
     expect(mailer.sent).toHaveLength(2);
-    const [donor, staff] = mailer.sent;
+    const staff = mailer.sent.find((m) => m.to === settings.notifyTo);
+    const donor = mailer.sent.find((m) => m !== staff);
     expect(donor).toMatchObject({
       to: { name: "Maria Papadopoulou", address: "maria@example.com" },
       subject: "Thank you for your monthly donation to WE LEAD",
     });
     expect(donor?.text).toContain(`token=${TOKEN}`);
+    expect(donor?.text).toContain("Your donation certificate is attached to this e-mail.");
+    expect(donor?.attachments).toEqual([
+      { filename: "WE-LEAD-donation-certificate-d_7Hq2xK9pLm3N.pdf", contentType: "application/pdf", content: expect.any(Buffer) },
+    ]);
+    expect(staff?.attachments).toBeUndefined();
     expect(staff).toMatchObject({
       to: "team@welead.test",
       replyTo: { name: "Maria Papadopoulou", address: "maria@example.com" },
@@ -257,6 +318,27 @@ describe("paidDonationEmails", () => {
     expect(logged).toContain("cancel link");
     expect(logged).not.toContain("Maria");
     expect(logged).not.toContain(TOKEN);
+  });
+
+  it("makes a certificate for every monthly payment", async () => {
+    const mailer = new RecordingMailer();
+    await paidDonationEmails(mailer, settings)(renewal());
+    expect(mailer.sent.find((m) => m.to !== settings.notifyTo)?.attachments).toHaveLength(1);
+  });
+
+  it("sends the confirmation without a certificate if that fails: it holds the only cancel link", async () => {
+    const mailer = new RecordingMailer();
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(certificates.donationCertificate).mockRejectedValueOnce(new Error("font missing"));
+
+    await paidDonationEmails(mailer, settings)(firstMonthly());
+
+    const donor = mailer.sent.find((m) => m.to !== settings.notifyTo);
+    expect(donor?.text).toContain(`token=${TOKEN}`);
+    expect(donor?.text).not.toContain("certificate");
+    expect(donor?.attachments).toBeUndefined();
+    expect(mailer.sent).toHaveLength(2);
+    expect(errors.mock.calls).toEqual([["The certificate for donation d_7Hq2xK9pLm3N could not be made.", "font missing"]]);
   });
 
   it("logs a failed WE LEAD notification", async () => {
@@ -375,7 +457,8 @@ describe("createSmtpMailer", () => {
     try {
       await createSmtpMailer(config).send({
         to: { name: "Maria Papadopoulou", address: "maria@example.com" },
-        ...donorConfirmation(firstMonthly(), CANCEL_PAGE),
+        ...donorConfirmation(firstMonthly(), CANCEL_PAGE, true),
+        attachments: [{ ...(await certificates.donationCertificate(firstMonthly())), contentType: "application/pdf" }],
       });
 
       const { envelope, data } = await received;
@@ -386,6 +469,9 @@ describe("createSmtpMailer", () => {
       expect(data).toContain("Content-Type: multipart/alternative");
       expect(data).toContain("Content-Type: text/plain");
       expect(data).toContain("Content-Type: text/html");
+      expect(data).toContain("Content-Type: application/pdf");
+      expect(data).toContain("filename=WE-LEAD-donation-certificate-d_7Hq2xK9pLm3N.pdf");
+      expect(data).toContain(Buffer.from("%PDF-1.").toString("base64").slice(0, 8));
     } finally {
       server.close();
     }

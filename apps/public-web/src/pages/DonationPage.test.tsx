@@ -199,6 +199,16 @@ describe("submitting", () => {
     expect(goToCheckout).not.toHaveBeenCalled();
   });
 
+  it("tells the donor to wait when too many donations were started from their connection", async () => {
+    mockApi({ donations: () => json({ error: { code: "RATE_LIMITED", message: "Too many attempts." } }, 429) });
+    const user = renderPage();
+    await fillDonor(user);
+    await user.click(submit());
+
+    expect(await screen.findByText(/Please try again in 15 minutes, or donate by bank transfer/)).toBeInTheDocument();
+    expect(submit()).toBeEnabled();
+  });
+
   it("shows the API's field errors on the right fields", async () => {
     mockApi({
       donations: () =>

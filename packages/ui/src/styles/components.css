@@ -749,7 +749,7 @@
   align-items: center;
   gap: var(--wl-space-1);
   padding: 0.175rem 0.625rem;
-  border-radius: var(--wl-radius-pill);
+  border-radius: var(--wl-radius-md);
   border: 1px solid transparent;
   font-size: var(--wl-text-xs);
   font-weight: 700;

@@ -7,6 +7,7 @@ export type DonationCheckout = components["schemas"]["DonationCheckout"];
 export type DonationType = components["schemas"]["DonationType"];
 export type DonationStatusView = components["schemas"]["DonationStatusView"];
 export type PaymentReturn = components["schemas"]["PaymentReturn"];
+export type SubscriptionCancelled = components["schemas"]["SubscriptionCancelled"];
 export type Locale = components["schemas"]["Locale"];
 type ErrorBody = components["schemas"]["Error"];
 
@@ -73,6 +74,14 @@ export function reportPaymentReturn(body: PaymentReturn, signal?: AbortSignal): 
     method: "POST",
     body: JSON.stringify(body),
     signal,
+  });
+}
+
+/** Stops a monthly donation, with the token from the donor's cancel link. Safe to repeat. */
+export function cancelSubscription(token: string): Promise<SubscriptionCancelled> {
+  return request<SubscriptionCancelled>("/subscriptions/cancel", {
+    method: "POST",
+    body: JSON.stringify({ token }),
   });
 }
 

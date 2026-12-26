@@ -1,5 +1,6 @@
 import { Navigate, type RouteObject } from "react-router";
 import { Layout } from "./components/Layout";
+import { CancelMonthlyPage } from "./pages/CancelMonthlyPage";
 import { DonationPage } from "./pages/DonationPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { PaymentReturnPage } from "./pages/PaymentReturnPage";
@@ -19,6 +20,7 @@ export const routes: RouteObject[] = [
       { path: paths.thankYou, element: <ResultPage variant="success" /> },
       { path: paths.failed, element: <ResultPage variant="failed" /> },
       { path: paths.cancelled, element: <ResultPage variant="cancelled" /> },
+      { path: paths.cancelMonthly, element: <CancelMonthlyPage /> },
       { path: "*", element: <NotFoundPage /> },
     ],
   },

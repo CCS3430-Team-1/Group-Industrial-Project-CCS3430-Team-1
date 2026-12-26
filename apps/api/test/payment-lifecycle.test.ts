@@ -1,6 +1,8 @@
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app.js";
+import { PrismaAdminRepository } from "../src/modules/admin/admin.repository.js";
+import { AdminService } from "../src/modules/admin/admin.service.js";
 import { ContentService } from "../src/modules/content/content.service.js";
 import { PrismaDonationRepository } from "../src/modules/donations/donation.repository.js";
 import { DonationService } from "../src/modules/donations/donation.service.js";
@@ -8,6 +10,8 @@ import { PaymentEventService } from "../src/modules/payments/payment-events.serv
 import { PrismaPaymentRepository } from "../src/modules/payments/payment.repository.js";
 import type { PaidDonation } from "../src/modules/payments/payment.types.js";
 import { hashCancelToken } from "../src/modules/subscriptions/cancel-token.js";
+import { PrismaReportRepository } from "../src/modules/reports/reports.repository.js";
+import { ReportService } from "../src/modules/reports/reports.service.js";
 import { SubscriptionService } from "../src/modules/subscriptions/subscription.service.js";
 import { ChargeNotSentError, type ProviderTransaction } from "../src/providers/payment-provider.js";
 import { testConfig } from "./helpers/auth.js";
@@ -57,6 +61,8 @@ function setup() {
     paymentEvents: new PaymentEventService(repo, provider, listener, () => clock.now),
     subscriptions,
     content: new ContentService(new InMemoryContentRepository()),
+    admin: new AdminService(new PrismaAdminRepository(db.prisma)),
+    reports: new ReportService(new PrismaReportRepository(db.prisma)),
     isDatabaseUp: async () => true,
   });
 

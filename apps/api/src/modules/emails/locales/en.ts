@@ -18,8 +18,17 @@ export const en = {
     "You can stop your monthly donation at any time with the link below. Please keep this e-mail: the link is not sent again.",
   "donor.cancel.link": "Stop my monthly donation",
   "donor.cancel.renewal": "To stop your monthly donation, use the link in the e-mail we sent after your first payment.",
+  "donor.certificate": "Your donation certificate is attached to this e-mail.",
   "donor.closing": "With thanks,",
   "donor.signature": "The WE LEAD team",
+
+  // Donation certificate (PDF attached to the donor confirmation)
+  "certificate.title": "Certificate of donation",
+  "certificate.intro": "This certifies that",
+  "certificate.donated": "donated {amount} to WE LEAD on {date}.",
+  "certificate.thanks": "Thank you for helping women enter, grow and lead in tech and innovation in Greece.",
+  "certificate.organisation": "WE LEAD NON PROFIT CIVIL COMPANY",
+  "certificate.notTax": "This certificate is not a tax receipt and cannot be used for a tax deduction.",
 
   // WE LEAD notification
   "staff.subject": "New donation: {amount} from {name}",

@@ -1,6 +1,8 @@
+import { Stack } from "@welead/ui";
 import type { RouteObject } from "react-router";
 import { RequireAuth, RequireRole, RoleHomeRedirect } from "./auth/RouteGuards";
 import { AdminLayout } from "./components/AdminLayout";
+import { ReportExport } from "./components/ReportExport";
 import { ContentPage } from "./pages/ContentPage";
 import { DonationsPage } from "./pages/DonationsPage";
 import { LoginPage } from "./pages/LoginPage";
@@ -34,7 +36,18 @@ export const routes: RouteObject[] = [
           },
           {
             element: <RequireRole allowedRoles={STAFF_ROLES} />,
-            children: [{ path: paths.reports, element: <ReportsPage /> }],
+            children: [
+              {
+                path: paths.reports,
+                // Outside ReportsPage, so it does not conflict with the T22 dashboard (#33).
+                element: (
+                  <Stack gap="md">
+                    <ReportsPage />
+                    <ReportExport />
+                  </Stack>
+                ),
+              },
+            ],
           },
           { path: "*", element: <NotFoundPage /> },
         ],
