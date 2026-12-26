@@ -11,6 +11,7 @@ import { saveContent } from "../api/content";
 import { ApiError } from "../api/request";
 import { formatDateTime, formatIban, normalizeIban } from "../format";
 import type { Locale, PageContent } from "../types";
+import { ConfirmDialog } from "./ConfirmDialog";
 
 const MAX_WHY_DONATE_LENGTH = 2000;
 
@@ -120,23 +121,20 @@ function getSaveProblem(error: unknown, values: FormValues): SaveProblem {
   };
 }
 
-function confirmIbanChange(oldIban: string, newIban: string): boolean {
-  return window.confirm(
-    `Change the bank account?\n\nOld: ${formatIban(oldIban)}\nNew: ${formatIban(newIban)}\n\nDonors will send money to the new account.`,
-  );
-}
-
 export function ContentForm({ content, onHasChangesChange }: ContentFormProps) {
   const [savedContent, setSavedContent] = useState(content);
   const [values, setValues] = useState(() => toFormValues(content));
   const [problem, setProblem] = useState(NO_PROBLEM);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isConfirmingIban, setIsConfirmingIban] = useState(false);
 
   const savedValues = toFormValues(savedContent);
   const hasChanges = Object.keys(values).some(
     (name) => values[name] !== savedValues[name],
   );
+  const nextContent = toPageContent(content.locale, values);
+  const isNewIban = nextContent.iban !== savedContent.iban;
   const errors: FormErrorItem[] = Object.entries(problem.fields).map(
     ([name, message]) => ({
       field: FIELD_LABEL[name] ?? name,
@@ -163,16 +161,8 @@ export function ContentForm({ content, onHasChangesChange }: ContentFormProps) {
     },
   });
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (isSaving || !hasChanges) return;
-
-    const nextContent = toPageContent(content.locale, values);
-    const isNewIban = nextContent.iban !== savedContent.iban;
-    if (isNewIban && !confirmIbanChange(savedContent.iban, nextContent.iban)) {
-      return;
-    }
-
+  const save = async () => {
+    setIsConfirmingIban(false);
     setIsSaving(true);
     setProblem(NO_PROBLEM);
     setSavedMessage(null);
@@ -193,57 +183,82 @@ export function ContentForm({ content, onHasChangesChange }: ContentFormProps) {
     }
   };
 
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (isSaving || !hasChanges) return;
+    if (isNewIban) {
+      setIsConfirmingIban(true);
+      return;
+    }
+    void save();
+  };
+
   return (
-    <form onSubmit={handleSubmit} noValidate>
-      <Stack gap="lg">
-        <FormErrorSummary
-          title="Unable to save"
-          message={problem.message}
-          errors={errors}
-        />
+    <>
+      <form onSubmit={handleSubmit} noValidate>
+        <Stack gap="lg">
+          <FormErrorSummary
+            title="Unable to save"
+            message={problem.message}
+            errors={errors}
+          />
 
-        <TextArea
-          {...getFieldProps("whyDonate")}
-          rows={8}
-          hint={`${values.whyDonate?.length ?? 0} / ${MAX_WHY_DONATE_LENGTH} characters. Leave an empty line to start a new paragraph.`}
-        />
+          <TextArea
+            {...getFieldProps("whyDonate")}
+            rows={8}
+            hint={`${values.whyDonate?.length ?? 0} / ${MAX_WHY_DONATE_LENGTH} characters. Leave an empty line to start a new paragraph.`}
+          />
 
-        {IMPACT_ROWS.map((row) => (
-          <div key={row} className="admin-impact-number">
-            <Input
-              {...getFieldProps(`value${row}`)}
-              placeholder="9,500+"
-              hint="Up to 20 characters."
-            />
-            <Input
-              {...getFieldProps(`label${row}`)}
-              placeholder="people in our community"
-              hint="Up to 100 characters. Empty both boxes to hide this number."
-            />
-          </div>
-        ))}
+          {IMPACT_ROWS.map((row) => (
+            <div key={row} className="admin-impact-number">
+              <Input
+                {...getFieldProps(`value${row}`)}
+                placeholder="9,500+"
+                hint="Up to 20 characters."
+              />
+              <Input
+                {...getFieldProps(`label${row}`)}
+                placeholder="people in our community"
+                hint="Up to 100 characters. Empty both boxes to hide this number."
+              />
+            </div>
+          ))}
 
-        <Input
-          {...getFieldProps("iban")}
-          autoComplete="off"
-          hint="Donors send money to this account. Change it in both languages."
-        />
+          <Input
+            {...getFieldProps("iban")}
+            autoComplete="off"
+            hint="Donors send money to this account. Change it in both languages."
+          />
 
-        <Input {...getFieldProps("accountHolder")} hint="Up to 120 characters." />
+          <Input {...getFieldProps("accountHolder")} hint="Up to 120 characters." />
 
-        <Stack direction="horizontal" align="center" gap="md" wrap>
-          <Button type="submit" loading={isSaving} disabled={!hasChanges}>
-            Save changes
-          </Button>
-          <p className="admin-page-description" role="status">
-            {savedMessage ??
-              (hasChanges
-                ? "You have unsaved changes."
-                : savedContent.updatedAt &&
-                  `Last changed ${formatDateTime(savedContent.updatedAt)}.`)}
-          </p>
+          <Stack direction="horizontal" align="center" gap="md" wrap>
+            <Button type="submit" loading={isSaving} disabled={!hasChanges}>
+              Save changes
+            </Button>
+            <p className="admin-page-description" role="status">
+              {savedMessage ??
+                (hasChanges
+                  ? "You have unsaved changes."
+                  : savedContent.updatedAt &&
+                    `Last changed ${formatDateTime(savedContent.updatedAt)}.`)}
+            </p>
+          </Stack>
         </Stack>
-      </Stack>
-    </form>
+      </form>
+
+      {isConfirmingIban && (
+        <ConfirmDialog
+          title="Change the bank account?"
+          confirmLabel="Change account"
+          onConfirm={() => void save()}
+          onCancel={() => setIsConfirmingIban(false)}
+        >
+          <p>Old: {formatIban(savedContent.iban)}</p>
+          <p>New: {formatIban(nextContent.iban)}</p>
+          <p>Donors will send money to the new account.</p>
+        </ConfirmDialog>
+      )}
+    </>
   );
 }

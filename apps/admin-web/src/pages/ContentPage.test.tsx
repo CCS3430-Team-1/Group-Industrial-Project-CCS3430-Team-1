@@ -1,5 +1,13 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { createMemoryRouter, Link, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthClient, StaffUser } from "../api/auth";
 import { fetchContent, saveContent } from "../api/content";
@@ -35,6 +43,30 @@ const NEW_IBAN = "GR0801406610661002002033847";
 const fetchMock = vi.mocked(fetchContent);
 const saveMock = vi.mocked(saveContent);
 
+function renderContentPage(client?: AuthClient) {
+  const router = createMemoryRouter(
+    [
+      {
+        path: "/content",
+        element: (
+          <>
+            <Link to="/donations">Donations</Link>
+            <ContentPage />
+          </>
+        ),
+      },
+      { path: "/donations", element: <p>Donations page</p> },
+    ],
+    { initialEntries: ["/donations", "/content"] },
+  );
+  render(
+    <AuthProvider client={client} initialUser={MANAGER_USER}>
+      <RouterProvider router={router} />
+    </AuthProvider>,
+  );
+  return router;
+}
+
 async function renderPage() {
   const client: AuthClient = {
     getCurrentUser: vi
@@ -43,12 +75,9 @@ async function renderPage() {
     login: vi.fn<AuthClient["login"]>(),
     logout: vi.fn<AuthClient["logout"]>(),
   };
-  render(
-    <AuthProvider client={client} initialUser={MANAGER_USER}>
-      <ContentPage />
-    </AuthProvider>,
-  );
+  const router = renderContentPage(client);
   await screen.findByLabelText("Why donate");
+  return router;
 }
 
 function fill(label: string, value: string) {
@@ -59,8 +88,23 @@ function clickSave() {
   fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 }
 
+function clickInDialog(title: string, button: string) {
+  const dialog = screen.getByRole("dialog", { name: title });
+  fireEvent.click(within(dialog).getByRole("button", { name: button }));
+}
+
+function expectNoDialog() {
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+}
+
 describe("ContentPage", () => {
   beforeEach(() => {
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close = function () {
+      this.open = false;
+    };
     fetchMock
       .mockReset()
       .mockImplementation(async (locale) => ({ ...CONTENT, locale }));
@@ -85,7 +129,6 @@ describe("ContentPage", () => {
   });
 
   it("saves a new text without asking about the IBAN", async () => {
-    const confirm = vi.spyOn(window, "confirm");
     await renderPage();
 
     fill("Why donate", "New text");
@@ -94,7 +137,7 @@ describe("ContentPage", () => {
 
     expect(await screen.findByText(/^Saved\. The donation/)).toBeInTheDocument();
     expect(saveMock).toHaveBeenCalledWith({ ...CONTENT, whyDonate: "New text" });
-    expect(confirm).not.toHaveBeenCalled();
+    expectNoDialog();
     expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
   });
 
@@ -112,20 +155,19 @@ describe("ContentPage", () => {
   });
 
   it("asks before changing the IBAN and tidies it", async () => {
-    const confirm = vi
-      .spyOn(window, "confirm")
-      .mockReturnValueOnce(false)
-      .mockReturnValueOnce(true);
     await renderPage();
 
     fill("IBAN", "gr08 0140 6610 6610 0200 2033 847");
     clickSave();
-    expect(confirm.mock.calls[0]?.[0]).toContain(
+    expect(screen.getByRole("dialog")).toHaveTextContent(
       "New: GR08 0140 6610 6610 0200 2033 847",
     );
+    clickInDialog("Change the bank account?", "Keep editing");
+    expectNoDialog();
     expect(saveMock).not.toHaveBeenCalled();
 
     clickSave();
+    clickInDialog("Change the bank account?", "Change account");
     expect(
       await screen.findByText(
         "Saved. Make sure the Greek page has the same IBAN.",
@@ -173,34 +215,81 @@ describe("ContentPage", () => {
 
   it("warns before switching language with unsaved changes", async () => {
     const user = userEvent.setup();
-    const confirm = vi
-      .spyOn(window, "confirm")
-      .mockReturnValueOnce(false)
-      .mockReturnValueOnce(true);
     await renderPage();
     fill("Why donate", "New text");
 
     await user.selectOptions(screen.getByLabelText("Language"), "el");
+    clickInDialog("Switch language?", "Keep editing");
     expect(screen.getByLabelText("Language")).toHaveValue("en");
     expect(screen.getByLabelText("Why donate")).toHaveValue("New text");
 
     await user.selectOptions(screen.getByLabelText("Language"), "el");
+    clickInDialog("Switch language?", "Switch language");
     expect(await screen.findByLabelText("Why donate")).toHaveValue("Why text");
     expect(fetchMock.mock.lastCall?.[0]).toBe("el");
-    expect(confirm).toHaveBeenCalledTimes(2);
 
     await user.selectOptions(screen.getByLabelText("Language"), "en");
-    expect(confirm).toHaveBeenCalledTimes(2);
+    expectNoDialog();
+  });
+
+  it("warns before opening another page with unsaved changes", async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    fill("Why donate", "New text");
+
+    await user.click(screen.getByRole("link", { name: "Donations" }));
+    clickInDialog("Leave this page?", "Keep editing");
+    expectNoDialog();
+    expect(screen.getByLabelText("Why donate")).toHaveValue("New text");
+
+    await user.click(screen.getByRole("link", { name: "Donations" }));
+    clickInDialog("Leave this page?", "Leave page");
+    expect(await screen.findByText("Donations page")).toBeInTheDocument();
+  });
+
+  it("warns when the browser goes back with unsaved changes", async () => {
+    const router = await renderPage();
+    fill("Why donate", "New text");
+
+    await act(() => router.navigate(-1));
+    fireEvent(
+      await screen.findByRole("dialog"),
+      new Event("cancel", { cancelable: true }),
+    );
+    expectNoDialog();
+    expect(router.state.location.pathname).toBe("/content");
+    expect(screen.getByLabelText("Why donate")).toHaveValue("New text");
+  });
+
+  it("opens another page without a warning when everything is saved", async () => {
+    const user = userEvent.setup();
+    await renderPage();
+
+    fill("Why donate", "New text");
+    clickSave();
+    await screen.findByText(/^Saved\. The donation/);
+    await user.click(screen.getByRole("link", { name: "Donations" }));
+
+    expect(await screen.findByText("Donations page")).toBeInTheDocument();
+    expectNoDialog();
+  });
+
+  it("warns before closing the tab only with unsaved changes", async () => {
+    await renderPage();
+    const closeTab = () =>
+      fireEvent(window, new Event("beforeunload", { cancelable: true }));
+
+    expect(closeTab()).toBe(true);
+    fill("Why donate", "New text");
+    expect(closeTab()).toBe(false);
+    fill("Why donate", CONTENT.whyDonate);
+    expect(closeTab()).toBe(true);
   });
 
   it("loads the content on a second try", async () => {
     const user = userEvent.setup();
     fetchMock.mockRejectedValueOnce(new ApiError(500));
-    render(
-      <AuthProvider initialUser={MANAGER_USER}>
-        <ContentPage />
-      </AuthProvider>,
-    );
+    renderContentPage();
 
     await user.click(await screen.findByRole("button", { name: "Try again" }));
     expect(await screen.findByLabelText("Why donate")).toHaveValue("Why text");

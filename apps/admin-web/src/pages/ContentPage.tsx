@@ -8,9 +8,11 @@ import {
   type SelectOption,
 } from "@welead/ui";
 import { fetchContent } from "../api/content";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import { ContentForm } from "../components/ContentForm";
 import type { Locale } from "../types";
 import { useApiData } from "../useApiData";
+import { useUnsavedChanges } from "../useUnsavedChanges";
 
 const LOCALE_OPTIONS: SelectOption[] = [
   { value: "en", label: "English" },
@@ -19,6 +21,7 @@ const LOCALE_OPTIONS: SelectOption[] = [
 
 export function ContentPage() {
   const [locale, setLocale] = useState<Locale>("en");
+  const [nextLocale, setNextLocale] = useState<Locale | null>(null);
   const [hasChanges, setHasChanges] = useState(false);
   const {
     data: content,
@@ -26,16 +29,20 @@ export function ContentPage() {
     isLoading,
     retry,
   } = useApiData(locale, fetchContent);
+  const blocker = useUnsavedChanges(hasChanges);
 
-  const handleLocaleChange = (nextLocale: Locale) => {
-    if (
-      hasChanges &&
-      !window.confirm("You have unsaved changes. Switch language and lose them?")
-    ) {
+  const switchLocale = (newLocale: Locale) => {
+    setNextLocale(null);
+    setHasChanges(false);
+    setLocale(newLocale);
+  };
+
+  const handleLocaleChange = (newLocale: Locale) => {
+    if (hasChanges) {
+      setNextLocale(newLocale);
       return;
     }
-    setHasChanges(false);
-    setLocale(nextLocale);
+    switchLocale(newLocale);
   };
 
   return (
@@ -96,6 +103,27 @@ export function ContentPage() {
           )}
         </Stack>
       </Card>
+
+      {nextLocale && (
+        <ConfirmDialog
+          title="Switch language?"
+          confirmLabel="Switch language"
+          onConfirm={() => switchLocale(nextLocale)}
+          onCancel={() => setNextLocale(null)}
+        >
+          <p>You have unsaved changes. They will be lost.</p>
+        </ConfirmDialog>
+      )}
+      {blocker.state === "blocked" && (
+        <ConfirmDialog
+          title="Leave this page?"
+          confirmLabel="Leave page"
+          onConfirm={blocker.proceed}
+          onCancel={blocker.reset}
+        >
+          <p>You have unsaved changes. They will be lost.</p>
+        </ConfirmDialog>
+      )}
     </Stack>
   );
 }
