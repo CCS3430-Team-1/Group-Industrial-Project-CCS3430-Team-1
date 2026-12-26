@@ -12,6 +12,9 @@ Express + TypeScript API (see `docs/adr/0001-architecture-and-api-contract.md` a
 | `npm test` | Unit tests (vitest + supertest). No database needed. |
 | `npm run db:schema` / `db:seed` / `db:reset` | Prisma migrations and seed data. |
 
+The database must be in the UTC time zone (the default of the `postgres` Docker image). The API checks this when it
+starts, because times would otherwise be stored shifted.
+
 Environment: `DATABASE_URL`, `JWT_SECRET` (at least 32 characters), and optionally `PORT`,
 `COOKIE_SECURE` (`false` only for plain-HTTP local testing) and `TRUST_PROXY` (number of proxies in
 front of the API, e.g. `1` behind the Nginx `web` container). Payment settings are under
@@ -75,6 +78,19 @@ Everything here is `MANAGER` only and sent with `Cache-Control: no-store`.
   cached for up to a minute.
 
 The IBAN is stored once per language, so a new IBAN has to be saved for both `en` and `el`.
+
+## Reports (T20)
+
+For managers and reporters. The figures are about `PAID` donations only, and contain no donor data.
+
+- `GET /api/v1/reports/totals`: sum, number and average.
+- `GET /api/v1/reports/monthly-trend`: one row per month, oldest first. A month without donations between two
+  others is there with zeros, so a chart does not skip it.
+- `GET /api/v1/reports/split`: one-off against monthly donations. Every monthly charge counts as one donation.
+- `GET /api/v1/reports/export`: the monthly figures of both types as CSV.
+
+All four take `from` and `to`: days in UTC, both inclusive, matched on the **payment** date. The admin list filters
+on the creation date, so the two can differ for a donation made just before midnight.
 
 ## Payments: hosted checkout (T11)
 

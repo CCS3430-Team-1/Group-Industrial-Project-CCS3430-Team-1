@@ -10,6 +10,8 @@ import { PaymentEventService } from "../src/modules/payments/payment-events.serv
 import { PrismaPaymentRepository } from "../src/modules/payments/payment.repository.js";
 import type { PaidDonation } from "../src/modules/payments/payment.types.js";
 import { hashCancelToken } from "../src/modules/subscriptions/cancel-token.js";
+import { PrismaReportRepository } from "../src/modules/reports/reports.repository.js";
+import { ReportService } from "../src/modules/reports/reports.service.js";
 import { SubscriptionService } from "../src/modules/subscriptions/subscription.service.js";
 import { ChargeNotSentError, type ProviderTransaction } from "../src/providers/payment-provider.js";
 import { testConfig } from "./helpers/auth.js";
@@ -60,6 +62,7 @@ function setup() {
     subscriptions,
     content: new ContentService(new InMemoryContentRepository()),
     admin: new AdminService(new PrismaAdminRepository(db.prisma)),
+    reports: new ReportService(new PrismaReportRepository(db.prisma)),
     isDatabaseUp: async () => true,
   });
 

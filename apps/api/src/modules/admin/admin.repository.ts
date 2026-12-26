@@ -57,7 +57,7 @@ function donationWhere({ status, type, from, to, q }: DonationFilters): Prisma.D
 }
 
 /** Start of a `yyyy-mm-dd` day in UTC, like every date in the API (ADR 0001). */
-function startOfDay(date: string, plusDays = 0): Date {
+export function startOfDay(date: string, plusDays = 0): Date {
   const start = new Date(`${date}T00:00:00.000Z`);
   start.setUTCDate(start.getUTCDate() + plusDays);
   return start;

@@ -408,6 +408,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Totals'
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -429,6 +431,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MonthlyTrend'
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -450,6 +454,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Split'
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -468,6 +474,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/CsvFile'
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':

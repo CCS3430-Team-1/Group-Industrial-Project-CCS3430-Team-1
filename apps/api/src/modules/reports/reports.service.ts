@@ -1,120 +1,96 @@
-import type { PrismaClient } from "@prisma/client";
+import { toCsv } from "../../http/csv.js";
+import type { Period } from "../../http/period.js";
+import type { DonationType } from "../donations/donation.types.js";
+import type { MonthlyFigure, ReportRepository } from "./reports.repository.js";
 
-export interface DateRange {
-  from: Date | null;
-  to: Date | null;
+/** `SplitPart` in the contract. */
+export interface Figure {
+  count: number;
+  amountCents: number;
 }
 
-export interface DonationTotalRow {
-  currency: string;
-  donation_count: number;
-  total_amount_cents: number;
+/** `Totals` in the contract. */
+export interface Totals extends Period {
+  totalAmountCents: number;
+  donationCount: number;
+  averageAmountCents: number;
 }
 
-export interface MonthlyTrendRow extends DonationTotalRow {
-  month: string;
+/** `MonthlyTrend` in the contract. */
+export interface MonthlyTrend {
+  months: ({ month: string } & Figure)[];
 }
 
-export interface RecurrenceSplitRow extends DonationTotalRow {
-  donation_type: "ONE_OFF" | "MONTHLY";
+/** `Split` in the contract. */
+export interface Split {
+  oneOff: Figure;
+  monthly: Figure;
 }
 
-export interface ReportService {
-  getTotal(range: DateRange): Promise<DonationTotalRow[]>;
-  getMonthlyTrend(range: DateRange): Promise<MonthlyTrendRow[]>;
-  getRecurrenceSplit(range: DateRange): Promise<RecurrenceSplitRow[]>;
-}
+const EXPORT_COLUMNS = ["month", "oneOffCount", "oneOffAmountCents", "monthlyCount", "monthlyAmountCents"] as const;
 
-type RawTotalRow = {
-  currency: string;
-  donation_count: number;
-  total_amount_cents: bigint | number | string;
-};
+/** Read-only figures about paid donations, for managers and reporters. No donor data. */
+export class ReportService {
+  constructor(private readonly repository: ReportRepository) {}
 
-type RawMonthlyRow = RawTotalRow & {
-  month: string;
-};
-
-type RawSplitRow = RawTotalRow & {
-  donation_type: "ONE_OFF" | "MONTHLY";
-};
-
-function toSafeNumber(value: bigint | number | string): number {
-  if (typeof value === "number") return value;
-  const parsed = Number(value);
-  if (!Number.isSafeInteger(parsed)) {
-    throw new Error(`Aggregated amount exceeds safe integer range: ${String(value)}`);
+  async totals(period: Period): Promise<Totals> {
+    const { count, amountCents } = sum(await this.repository.monthlyFigures(period));
+    return {
+      ...period,
+      totalAmountCents: amountCents,
+      donationCount: count,
+      averageAmountCents: count === 0 ? 0 : Math.round(amountCents / count),
+    };
   }
-  return parsed;
+
+  async monthlyTrend(period: Period): Promise<MonthlyTrend> {
+    const months = byMonth(await this.repository.monthlyFigures(period));
+    return { months: months.map(({ month, figures }) => ({ month, ...sum(figures) })) };
+  }
+
+  async split(period: Period): Promise<Split> {
+    return splitByType(await this.repository.monthlyFigures(period));
+  }
+
+  async exportCsv(period: Period): Promise<string> {
+    const rows = byMonth(await this.repository.monthlyFigures(period)).map(({ month, figures }) => {
+      const { oneOff, monthly } = splitByType(figures);
+      return {
+        month,
+        oneOffCount: oneOff.count,
+        oneOffAmountCents: oneOff.amountCents,
+        monthlyCount: monthly.count,
+        monthlyAmountCents: monthly.amountCents,
+      };
+    });
+    return toCsv(EXPORT_COLUMNS, rows);
+  }
 }
 
-export function createReportService(prisma: PrismaClient): ReportService {
-  return {
-    async getTotal({ from, to }) {
-      const rows = await prisma.$queryRaw<RawTotalRow[]>`
-        SELECT
-          currency,
-          COUNT(*)::int AS donation_count,
-          COALESCE(SUM(amount_cents), 0)::bigint AS total_amount_cents
-        FROM donations
-        WHERE status = 'PAID'
-          AND (${from}::timestamptz IS NULL OR paid_at >= ${from})
-          AND (${to}::timestamptz IS NULL OR paid_at <  ${to})
-        GROUP BY currency
-        ORDER BY currency
-      `;
+function sum(figures: readonly Figure[]): Figure {
+  return figures.reduce<Figure>(
+    (total, { count, amountCents }) => ({ count: total.count + count, amountCents: total.amountCents + amountCents }),
+    { count: 0, amountCents: 0 },
+  );
+}
 
-      return rows.map((row) => ({
-        currency: row.currency,
-        donation_count: Number(row.donation_count),
-        total_amount_cents: toSafeNumber(row.total_amount_cents),
-      }));
-    },
+function splitByType(figures: readonly MonthlyFigure[]): Split {
+  const ofType = (type: DonationType) => sum(figures.filter((figure) => figure.type === type));
+  return { oneOff: ofType("ONE_OFF"), monthly: ofType("MONTHLY") };
+}
 
-    async getMonthlyTrend({ from, to }) {
-      const rows = await prisma.$queryRaw<RawMonthlyRow[]>`
-        SELECT
-          TO_CHAR(DATE_TRUNC('month', paid_at AT TIME ZONE 'UTC'), 'YYYY-MM') AS month,
-          currency,
-          COUNT(*)::int AS donation_count,
-          COALESCE(SUM(amount_cents), 0)::bigint AS total_amount_cents
-        FROM donations
-        WHERE status = 'PAID'
-          AND (${from}::timestamptz IS NULL OR paid_at >= ${from})
-          AND (${to}::timestamptz IS NULL OR paid_at <  ${to})
-        GROUP BY 1, 2
-        ORDER BY 1 ASC, 2 ASC
-      `;
+/** One entry per month from the first to the last with donations; a quiet month between them has no figures. */
+function byMonth(figures: readonly MonthlyFigure[]): { month: string; figures: MonthlyFigure[] }[] {
+  const last = figures.at(-1)?.month;
+  const months = [];
+  for (let month = figures[0]?.month; month && last && month <= last; month = nextMonth(month)) {
+    months.push({ month, figures: figures.filter((figure) => figure.month === month) });
+  }
+  return months;
+}
 
-      return rows.map((row) => ({
-        month: row.month,
-        currency: row.currency,
-        donation_count: Number(row.donation_count),
-        total_amount_cents: toSafeNumber(row.total_amount_cents),
-      }));
-    },
-
-    async getRecurrenceSplit({ from, to }) {
-      const rows = await prisma.$queryRaw<RawSplitRow[]>`
-        SELECT
-          type AS donation_type,
-          currency,
-          COUNT(*)::int AS donation_count,
-          COALESCE(SUM(amount_cents), 0)::bigint AS total_amount_cents
-        FROM donations
-        WHERE status = 'PAID'
-          AND (${from}::timestamptz IS NULL OR paid_at >= ${from})
-          AND (${to}::timestamptz IS NULL OR paid_at <  ${to})
-        GROUP BY 1, 2
-        ORDER BY 1, 2
-      `;
-
-      return rows.map((row) => ({
-        donation_type: row.donation_type,
-        currency: row.currency,
-        donation_count: Number(row.donation_count),
-        total_amount_cents: toSafeNumber(row.total_amount_cents),
-      }));
-    },
-  };
+/** `2026-12` → `2027-01` */
+function nextMonth(month: string): string {
+  const [year, number] = month.split("-").map(Number) as [number, number];
+  return new Date(Date.UTC(year, number, 1)).toISOString().slice(0, 7);
 }

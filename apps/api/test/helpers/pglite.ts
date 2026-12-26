@@ -21,6 +21,8 @@ export interface TestDatabase {
  */
 export async function startTestDatabase(): Promise<TestDatabase> {
   const pglite = await PGlite.create();
+  // PGlite takes the time zone of the computer; the API requires UTC (src/db.ts).
+  await pglite.exec("SET TIME ZONE 'UTC'");
   const dirs = readdirSync(migrationsDir, { withFileTypes: true })
     .filter((d) => d.isDirectory())
     .map((d) => d.name)
