@@ -46,7 +46,7 @@ This platform expands `joinwelead.org` with a standalone, brand-matched donation
 | **Hosted Checkout (PCI-free)** | Card, Apple Pay, Google Pay, and IRIS handled on **Viva Smart Checkout** behind a swappable `PaymentProvider` interface — zero card data touches our servers. |
 | **Webhooks & Recurring Engine** | Idempotent Viva webhook verification (`GET /checkout/v2/transactions/{id}`), scheduled monthly renewal job with retry schedule (day +3, +4), and 256-bit self-service cancel tokens. |
 | **Automated E-mails** | Transactional donor confirmations (English and Greek) and WE LEAD staff notifications via Nodemailer / SMTP, with Mailpit as local test inbox. |
-| **Role-Based Admin Portal** | `MANAGER` access to filterable donation lists, opt-in lists, CSV exports, and CMS content editing; `REPORTER` read-only access to aggregated totals, monthly trends, and summary exports. |
+| **Role-Based Admin Portal** | `MANAGER` access to filterable donation lists, running monthly donations (with a stop button), opt-in lists, CSV exports, and CMS content editing; `REPORTER` read-only access to aggregated totals, monthly trends, and summary exports. |
 | **Shared Branded UI (`@welead/ui`)** | Accessible React component library with WE LEAD design tokens (`#143727`, `#FFCF07`, `#E5E5E5`, Host Grotesk) shared across both front-end apps. |
 
 ---
@@ -242,7 +242,7 @@ Base path: `/api/v1` · Monetary amounts in integer euro cents (`500`–`1000000
 | **Public** | `GET /content`, `POST /donations`, `GET /donations/{ref}/status`, `POST /subscriptions/cancel` | Public |
 | **Payments** | `POST /payments/return`, `GET /webhooks/viva`, `POST /webhooks/viva` | Public / Viva |
 | **Auth** | `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` | Staff session |
-| **Admin** | `GET /admin/donations`, `GET /admin/donations/export`, `GET /admin/opt-ins`, `GET /admin/opt-ins/export`, `POST /admin/opt-ins/withdraw`, `GET\|PUT /admin/content` | `MANAGER` |
+| **Admin** | `GET /admin/donations`, `GET /admin/donations/export`, `GET /admin/opt-ins`, `GET /admin/opt-ins/export`, `POST /admin/opt-ins/withdraw`, `GET /admin/subscriptions`, `POST /admin/subscriptions/{id}/cancel`, `GET\|PUT /admin/content` | `MANAGER` |
 | **Reports** | `GET /reports/totals`, `GET /reports/monthly-trend`, `GET /reports/split`, `GET /reports/export` | `MANAGER`, `REPORTER` |
 | **System** | `GET /health` | Public |
 

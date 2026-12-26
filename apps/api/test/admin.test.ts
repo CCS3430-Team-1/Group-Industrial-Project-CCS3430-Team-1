@@ -95,7 +95,7 @@ async function seedDonations() {
 const refs = (body: { items: { ref: string }[] }) => body.items.map((d) => Number(d.ref.slice(-1)));
 
 describe("access", () => {
-  const endpoints = ["/admin/donations", "/admin/donations/export", "/admin/opt-ins", "/admin/opt-ins/export", "/admin/content"];
+  const endpoints = ["/admin/donations", "/admin/donations/export", "/admin/opt-ins", "/admin/opt-ins/export", "/admin/subscriptions", "/admin/content"];
 
   it.each(endpoints)("GET %s is for managers only", async (path) => {
     expect((await request(app).get(`${API}${path}`)).status).toBe(401);
@@ -108,7 +108,7 @@ describe("access", () => {
     expect(await db.prisma.contentBlock.count()).toBe(0);
   });
 
-  it.each(endpoints.slice(0, 4))("GET %s is never cached", async (path) => {
+  it.each(endpoints.slice(0, 5))("GET %s is never cached", async (path) => {
     expect((await get(path)).headers["cache-control"]).toBe("no-store");
   });
 });
@@ -419,6 +419,105 @@ describe("POST /admin/opt-ins/withdraw", () => {
     expect(bad.status).toBe(400);
     expectSchema("Error", bad.body);
     expect(bad.body.error.details[0].field).toBe("email");
+    expect(await listed()).toHaveLength(2);
+  });
+});
+
+describe("monthly donations", () => {
+  const UNKNOWN_ID = "33333333-3333-4333-8333-333333333333";
+  const stop = (id: string, cookie = managerCookie) =>
+    request(app).post(`${API}/admin/subscriptions/${id}/cancel`).set("Cookie", cookie);
+  const listed = async (query = "") =>
+    (await get(`/admin/subscriptions${query}`)).body.items.map((s: { email: string }) => s.email);
+  const stored = (id: string) => db.prisma.subscription.findUniqueOrThrow({ where: { id } });
+
+  async function addSubscription(donorId: string, createdAt: string, fields: { status?: string; nextChargeOn?: string | null } = {}) {
+    const { nextChargeOn = "2026-12-31", status = "active" } = fields;
+    const { id } = await db.prisma.subscription.create({
+      data: {
+        donorId,
+        createdAt,
+        amountCents: 500,
+        currency: "EUR",
+        billingInterval: "month",
+        status,
+        nextChargeOn: nextChargeOn && new Date(nextChargeOn),
+      },
+    });
+    return id;
+  }
+
+  let mariaId: string;
+  let maria: string;
+  let eleni: string;
+  beforeEach(async () => {
+    mariaId = await addDonor(MARIA);
+    maria = await addSubscription(mariaId, "2026-10-31T08:00:00Z");
+    eleni = await addSubscription(await addDonor(ELENI), "2026-11-10T08:00:00Z");
+  });
+
+  it("lists the running ones, newest first", async () => {
+    const nikos = await addDonor(NIKOS);
+    await addSubscription(nikos, "2026-11-20T08:00:00Z", { status: "cancelled", nextChargeOn: null });
+    await addSubscription(nikos, "2026-11-21T08:00:00Z", { status: "failed", nextChargeOn: null });
+
+    const res = await get("/admin/subscriptions");
+
+    expect(res.status).toBe(200);
+    expectSchema("AdminSubscriptionPage", res.body);
+    expect(res.body).toMatchObject({ page: 1, pageSize: 25, total: 2 });
+    expect(res.body.items.map((s: { id: string }) => s.id)).toEqual([eleni, maria]);
+    expect(res.body.items[1]).toEqual({
+      id: maria,
+      fullName: MARIA.fullName,
+      email: MARIA.email,
+      amountCents: 500,
+      startedAt: "2026-10-31T08:00:00.000Z",
+      nextChargeOn: "2026-12-31",
+    });
+  });
+
+  it("searches by name or e-mail, page by page", async () => {
+    expect(await listed("?q=PAPADO")).toEqual([MARIA.email]);
+    expect(await listed("?q=eleni@")).toEqual([ELENI.email]);
+    expect(await listed("?q=nobody")).toEqual([]);
+    expect(await listed("?pageSize=1&page=2")).toEqual([MARIA.email]);
+    expect(await listed("?pageSize=1&page=3")).toEqual([]);
+    expect((await get("/admin/subscriptions?page=0")).status).toBe(400);
+  });
+
+  it("stops one, and leaves every other alone, also of the same donor", async () => {
+    const second = await addSubscription(mariaId, "2026-11-15T08:00:00Z");
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+
+    const res = await stop(maria);
+
+    expect(res.status).toBe(204);
+    expect(res.text).toBe("");
+    expect(await stored(maria)).toMatchObject({ status: "cancelled", nextChargeOn: null, cancelledAt: expect.any(Date) });
+    expect((await get("/admin/subscriptions")).body.items.map((s: { id: string }) => s.id)).toEqual([second, eleni]);
+    // The log says who did it, without the donor's name or e-mail.
+    expect(log).toHaveBeenCalledWith(`Monthly donation ${maria} stopped by staff user ${MANAGER_ID}.`);
+    log.mockRestore();
+  });
+
+  it("can be stopped twice, and keeps the first time", async () => {
+    await stop(maria).expect(204);
+    const first = await stored(maria);
+    await stop(maria).expect(204);
+    expect(await stored(maria)).toEqual(first);
+  });
+
+  it("refuses reporters, visitors, bad ids and unknown ids, and stops nothing", async () => {
+    expect((await stop(maria, reporterCookie)).status).toBe(403);
+    expect((await stop(maria, "")).status).toBe(401);
+    const bad = await stop("1");
+    expect(bad.status).toBe(400);
+    expectSchema("Error", bad.body);
+    expect(bad.body.error.details[0].field).toBe("id");
+    const unknown = await stop(UNKNOWN_ID);
+    expect(unknown.status).toBe(404);
+    expectSchema("Error", unknown.body);
     expect(await listed()).toHaveLength(2);
   });
 });

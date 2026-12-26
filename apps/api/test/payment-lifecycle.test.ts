@@ -504,6 +504,23 @@ describe("renewals", () => {
   });
 });
 
+describe("a monthly donation stopped by staff", () => {
+  it("is not charged again, and the donor's cancel link still works", async () => {
+    const { app, paidDonation, paid, subscriptions, provider } = setup();
+    await paidDonation("MONTHLY");
+    const { id } = await onlySubscription();
+
+    expect(await new PrismaAdminRepository(db.prisma).cancelSubscription(id, at("2026-02-10"))).toBe(true);
+    await subscriptions.runRenewals(at("2026-02-28"));
+    await subscriptions.runRenewals(at("2026-03-31"));
+
+    expect(provider.charges).toHaveLength(0);
+    const token = paid[0]!.subscription!.cancelToken!;
+    const res = await request(app).post("/api/v1/subscriptions/cancel").send({ token });
+    expect(res.body).toMatchObject({ status: "CANCELLED", cancelledAt: at("2026-02-10").toISOString() });
+  });
+});
+
 describe("POST /api/v1/subscriptions/cancel", () => {
   it("cancels with the token from the cancel link, and again returns the first time", async () => {
     const { app, paidDonation, paid, subscriptions, provider } = setup();

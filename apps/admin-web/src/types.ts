@@ -8,6 +8,11 @@ export type OptIn = components["schemas"]["OptIn"];
 
 export type OptInList = components["schemas"]["OptInPage"];
 
+export type Subscription = components["schemas"]["AdminSubscription"];
+
+export type SubscriptionList =
+  components["schemas"]["AdminSubscriptionPage"];
+
 export type Locale = components["schemas"]["Locale"];
 
 export type PageContent = components["schemas"]["PageContent"];
@@ -29,7 +34,7 @@ export interface DonationQuery extends DonationFilterValues {
   pageSize: number;
 }
 
-export interface OptInQuery {
+export interface ListQuery {
   search: string;
   page: number;
   pageSize: number;

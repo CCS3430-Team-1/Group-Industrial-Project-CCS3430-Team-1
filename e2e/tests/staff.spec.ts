@@ -66,6 +66,28 @@ test.describe("manager", () => {
     await expect(page.getByText("No matching donations.")).toBeVisible();
   });
 
+  test("stops a monthly donation for a donor", async ({ page, request }) => {
+    const donor = newDonor("Monthly Donor");
+    const oneOff = newDonor("One-off Donor");
+    await donate(request, donor, { amountCents: 1500, type: "MONTHLY" });
+    await donate(request, oneOff, { amountCents: 1500 });
+
+    await page.getByRole("link", { name: "Monthly" }).click();
+    const row = page.getByRole("row").filter({ hasText: donor.email });
+    await expect(row).toContainText("€15.00");
+    await expect(page.getByText(oneOff.email)).toHaveCount(0);
+
+    await row.getByRole("button", { name: `Stop the monthly donation of ${donor.name}` }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Stop donation" }).click();
+    await expect(page.getByText(`The monthly donation of ${donor.name} is stopped.`)).toBeVisible();
+    await expect(row).toHaveCount(0);
+
+    await page.reload();
+    await expect(page.getByRole("table")).toBeVisible();
+    await expect(page.getByText("Loading monthly donations...")).toHaveCount(0);
+    await expect(row).toHaveCount(0);
+  });
+
   test("sees who asked for the newsletter and removes somebody who left", async ({ page, request }) => {
     const reader = newDonor("Newsletter Reader");
     const other = newDonor("No Newsletter");
@@ -120,11 +142,11 @@ test.describe("reporter", () => {
 
   test("cannot open anything with donor data", async ({ page }) => {
     await expect(page.getByRole("navigation").getByRole("link")).toHaveText(["Reports"]);
-    for (const path of ["/donations", "/opt-ins", "/content"]) {
+    for (const path of ["/donations", "/monthly", "/opt-ins", "/content"]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { name: "Access restricted" })).toBeVisible();
     }
-    for (const path of ["donations", "donations/export", "opt-ins", "opt-ins/export", "content?locale=en"]) {
+    for (const path of ["donations", "donations/export", "subscriptions", "opt-ins", "opt-ins/export", "content?locale=en"]) {
       expect((await page.request.get(`/api/v1/admin/${path}`)).status(), path).toBe(403);
     }
   });

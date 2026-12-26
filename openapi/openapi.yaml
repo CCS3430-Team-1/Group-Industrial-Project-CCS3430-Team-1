@@ -380,6 +380,58 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /admin/subscriptions:
+    get:
+      tags: [Admin]
+      operationId: listSubscriptions
+      summary: List running monthly donations
+      description: |
+        Newest first. Monthly donations that were cancelled, or that stopped after
+        refused payments, are not listed.
+      x-roles: [MANAGER]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Search'
+      responses:
+        '200':
+          description: One page of running monthly donations.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminSubscriptionPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /admin/subscriptions/{id}/cancel:
+    post:
+      tags: [Admin]
+      operationId: cancelSubscriptionForDonor
+      summary: Stop a monthly donation for a donor
+      description: |
+        For donors who cannot use the cancel link in their e-mail. No further charges
+        are made; earlier payments are not changed. The donor gets no e-mail about it.
+        A monthly donation that has already stopped also gets 204, so repeating the
+        request is safe.
+      x-roles: [MANAGER]
+      parameters:
+        - $ref: '#/components/parameters/SubscriptionId'
+      responses:
+        '204':
+          description: The monthly donation is stopped.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /admin/content:
     get:
       tags: [Admin]
@@ -560,6 +612,13 @@ components:
       required: true
       schema:
         $ref: '#/components/schemas/DonationRef'
+    SubscriptionId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
     Page:
       name: page
       in: query
@@ -973,6 +1032,45 @@ components:
           type: string
           format: email
           maxLength: 254
+
+    AdminSubscription:
+      type: object
+      required: [id, fullName, email, amountCents, startedAt, nextChargeOn]
+      properties:
+        id:
+          type: string
+          format: uuid
+        fullName:
+          type: string
+        email:
+          type: string
+          format: email
+        amountCents:
+          type: integer
+          description: Charged every month, in euro cents.
+        startedAt:
+          type: string
+          format: date-time
+          description: When the first payment was confirmed.
+        nextChargeOn:
+          type: [string, 'null']
+          format: date
+          description: Day of the next charge or retry (UTC).
+
+    AdminSubscriptionPage:
+      type: object
+      required: [items, page, pageSize, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminSubscription'
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        total:
+          type: integer
 
     DonationPage:
       type: object

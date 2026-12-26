@@ -1,18 +1,13 @@
-import type { OptInList, OptInQuery } from "../types";
-import { fetchJson, postJson } from "./request";
+import type { ListQuery, OptInList } from "../types";
+import { fetchList, postJson } from "./request";
 
 export const OPT_INS_EXPORT_PATH = "/admin/opt-ins/export";
 
 export function fetchOptIns(
-  query: OptInQuery,
+  query: ListQuery,
   signal?: AbortSignal,
 ): Promise<OptInList> {
-  const params = new URLSearchParams({
-    page: String(query.page),
-    pageSize: String(query.pageSize),
-  });
-  if (query.search) params.set("q", query.search);
-  return fetchJson<OptInList>(`/admin/opt-ins?${params}`, signal);
+  return fetchList<OptInList>("/admin/opt-ins", query, signal);
 }
 
 /** Records that somebody left the newsletter. */

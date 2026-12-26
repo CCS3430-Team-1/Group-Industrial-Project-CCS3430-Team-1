@@ -1,4 +1,5 @@
 import type { ApiErrorDetail } from "./auth";
+import type { ListQuery } from "../types";
 import { getApiUrl } from "./url";
 
 interface ErrorBody {
@@ -55,6 +56,20 @@ export function fetchJson<T>(path: string, signal?: AbortSignal): Promise<T> {
   });
 }
 
+/** One page of a list that has a search. */
+export function fetchList<T>(
+  path: string,
+  query: ListQuery,
+  signal?: AbortSignal,
+): Promise<T> {
+  const params = new URLSearchParams({
+    page: String(query.page),
+    pageSize: String(query.pageSize),
+  });
+  if (query.search) params.set("q", query.search);
+  return fetchJson<T>(`${path}?${params}`, signal);
+}
+
 export function putJson<T>(path: string, body: unknown): Promise<T> {
   return requestJson<T>(path, {
     method: "PUT",
@@ -64,7 +79,7 @@ export function putJson<T>(path: string, body: unknown): Promise<T> {
 }
 
 /** For endpoints that answer without a body. */
-export async function postJson(path: string, body: unknown): Promise<void> {
+export async function postJson(path: string, body: unknown = {}): Promise<void> {
   await send(path, {
     method: "POST",
     headers: { Accept: "application/json", "Content-Type": "application/json" },

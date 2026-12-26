@@ -138,6 +138,8 @@ describe("implemented endpoints are in the contract", () => {
     ["/admin/opt-ins", "get", ["200", "400", "401", "403"]],
     ["/admin/opt-ins/export", "get", ["200", "401", "403"]],
     ["/admin/opt-ins/withdraw", "post", ["204", "400", "401", "403"]],
+    ["/admin/subscriptions", "get", ["200", "400", "401", "403"]],
+    ["/admin/subscriptions/{id}/cancel", "post", ["204", "400", "401", "403", "404"]],
     ["/content", "get", ["200", "400", "500"]],
     ["/donations", "post", ["201", "400", "429", "502"]],
     ["/donations/{ref}/status", "get", ["200", "404"]],

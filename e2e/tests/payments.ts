@@ -55,7 +55,7 @@ export async function emailsTo(request: APIRequestContext, address: string): Pro
 export async function donate(
   request: APIRequestContext,
   donor: { name: string; email: string },
-  donation: { amountCents: number; newsletterOptIn?: boolean },
+  donation: { amountCents: number; type?: "ONE_OFF" | "MONTHLY"; newsletterOptIn?: boolean },
 ): Promise<{ ref: string }> {
   const res = await request.post(`${PUBLIC_URL}/api/v1/donations`, {
     data: { type: "ONE_OFF", fullName: donor.name, email: donor.email, ...donation },

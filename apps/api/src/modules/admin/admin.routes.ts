@@ -3,8 +3,9 @@ import { sendCsv } from "../../http/csv.js";
 import {
   donationExportQuerySchema,
   donationListQuerySchema,
-  optInListQuerySchema,
+  donorListQuerySchema,
   optInWithdrawSchema,
+  subscriptionParamsSchema,
 } from "./admin.schema.js";
 import type { AdminService } from "./admin.service.js";
 
@@ -34,7 +35,7 @@ export function adminRoutes(service: AdminService): Router {
 
   // listOptIns
   router.get("/opt-ins", async (req, res) => {
-    res.json(await service.listOptIns(optInListQuerySchema.parse(req.query)));
+    res.json(await service.listOptIns(donorListQuerySchema.parse(req.query)));
   });
 
   // exportOptIns
@@ -48,6 +49,19 @@ export function adminRoutes(service: AdminService): Router {
   router.post("/opt-ins/withdraw", async (req, res) => {
     await service.withdrawOptIn(optInWithdrawSchema.parse(req.body).email);
     console.log(`Newsletter consent withdrawn by staff user ${req.user?.id ?? "unknown"}.`);
+    res.status(204).end();
+  });
+
+  // listSubscriptions
+  router.get("/subscriptions", async (req, res) => {
+    res.json(await service.listSubscriptions(donorListQuerySchema.parse(req.query)));
+  });
+
+  // cancelSubscriptionForDonor
+  router.post("/subscriptions/:id/cancel", async (req, res) => {
+    const { id } = subscriptionParamsSchema.parse(req.params);
+    await service.cancelSubscription(id);
+    console.log(`Monthly donation ${id} stopped by staff user ${req.user?.id ?? "unknown"}.`);
     res.status(204).end();
   });
 

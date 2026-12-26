@@ -39,9 +39,11 @@ export const donationExportQuerySchema = donationFilters.refine(datesInOrder, da
 export const donationListQuerySchema = donationFilters
   .extend({ page, pageSize })
   .refine(datesInOrder, datesInOrderError);
-/** Query of `GET /admin/opt-ins`. */
-export const optInListQuerySchema = z.object({ page, pageSize, q: search.optional() });
+/** Query of `GET /admin/opt-ins` and `GET /admin/subscriptions`. */
+export const donorListQuerySchema = z.object({ page, pageSize, q: search.optional() });
 /** Body of `POST /admin/opt-ins/withdraw`. Mirrors `OptInWithdraw` in the contract. */
 export const optInWithdrawSchema = z.strictObject({ email: emailSchema });
+/** Path of `POST /admin/subscriptions/{id}/cancel`. */
+export const subscriptionParamsSchema = z.object({ id: z.uuid({ error: "Must be a UUID." }) });
 
 export type DonationFilters = z.infer<typeof donationExportQuerySchema>;

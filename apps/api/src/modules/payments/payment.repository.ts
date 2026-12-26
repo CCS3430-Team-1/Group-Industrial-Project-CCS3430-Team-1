@@ -1,6 +1,7 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 import type { ProviderTransaction } from "../../providers/payment-provider.js";
 import { DEFAULT_LOCALE, LOCALES, type DonationStatus, type DonationType, type Locale } from "../donations/donation.types.js";
+import { cancelSubscriptionById } from "../subscriptions/cancel.js";
 import { hashCancelToken, newCancelToken } from "../subscriptions/cancel-token.js";
 import { isoDay, nextChargeDay, retryDay, utcDay } from "../subscriptions/schedule.js";
 import {
@@ -164,18 +165,8 @@ export class PrismaPaymentRepository implements PaymentRepository {
       where: { cancelTokenHash: tokenHash },
       select: { id: true },
     });
-    if (!subscription) return null;
-
-    // Conditional, so cancelling twice keeps the first time.
-    await this.prisma.subscription.updateMany({
-      where: { id: subscription.id, status: { not: "cancelled" } },
-      data: { status: "cancelled", cancelledAt: now, nextChargeOn: null },
-    });
-    const after = await this.prisma.subscription.findUniqueOrThrow({
-      where: { id: subscription.id },
-      select: { cancelledAt: true },
-    });
-    return { cancelledAt: after.cancelledAt ?? now };
+    const cancelledAt = subscription && (await cancelSubscriptionById(this.prisma, subscription.id, now));
+    return cancelledAt && { cancelledAt };
   }
 }
 
