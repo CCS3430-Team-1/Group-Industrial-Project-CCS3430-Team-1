@@ -9,8 +9,13 @@ import {
   type StatusTone,
   type TableColumn,
 } from "@welead/ui";
-import { DonationApiError, fetchDonations } from "../api/donations";
+import {
+  DonationApiError,
+  fetchDonations,
+  getDonationsExportPath,
+} from "../api/donations";
 import { useAuth } from "../auth/AuthContext";
+import { CsvDownloadButton } from "../components/CsvDownloadButton";
 import { DonationFilters } from "../components/DonationFilters";
 import { DonationPagination } from "../components/DonationPagination";
 import { formatDate, formatEuros } from "../format";
@@ -181,7 +186,7 @@ export function DonationsPage() {
         <div>
           <h1 className="admin-page-heading">Donations</h1>
           <p className="admin-page-description">
-            Search and filter donation records.
+            Search, filter and export donation records.
           </p>
         </div>
         <span className="admin-role">Manager access</span>
@@ -191,9 +196,11 @@ export function DonationsPage() {
         title="Donation list"
         subtitle="Newest donations first."
         actions={
-          <Button variant="secondary" size="sm" disabled>
-            Export CSV
-          </Button>
+          <CsvDownloadButton
+            path={getDonationsExportPath(query)}
+            name="donations"
+            disabled={donations?.total === 0}
+          />
         }
       >
         <Stack gap="md">

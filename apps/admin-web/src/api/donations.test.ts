@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DonationQuery } from "../types";
-import { fetchDonations } from "./donations";
+import { fetchDonations, getDonationsExportPath } from "./donations";
 
 const QUERY: DonationQuery = {
   page: 1,
@@ -75,5 +75,27 @@ describe("fetchDonations", () => {
     );
 
     await expect(fetchDonations(QUERY)).rejects.toMatchObject({ status: 0 });
+  });
+});
+
+describe("getDonationsExportPath", () => {
+  it("has no query when nothing is filtered", () => {
+    expect(getDonationsExportPath(QUERY)).toBe("/admin/donations/export");
+  });
+
+  it("keeps the filters and leaves out the page", () => {
+    const query: DonationQuery = {
+      page: 3,
+      pageSize: 50,
+      search: "maria",
+      status: "PAID",
+      type: "MONTHLY",
+      fromDate: "2026-12-01",
+      toDate: "2026-12-03",
+    };
+
+    expect(getDonationsExportPath(query)).toBe(
+      "/admin/donations/export?q=maria&status=PAID&type=MONTHLY&from=2026-12-01&to=2026-12-03",
+    );
   });
 });

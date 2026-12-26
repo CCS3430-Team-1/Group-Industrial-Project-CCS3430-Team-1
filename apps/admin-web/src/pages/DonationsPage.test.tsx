@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthClient, StaffUser } from "../api/auth";
 import { DonationApiError, fetchDonations } from "../api/donations";
+import { fetchCsv } from "../api/csv";
 import { AuthProvider } from "../auth/AuthContext";
 import type { Donation, DonationList } from "../types";
 import { DonationsPage } from "./DonationsPage";
@@ -11,6 +12,13 @@ vi.mock("../api/donations", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../api/donations")>()),
   fetchDonations: vi.fn(),
 }));
+
+vi.mock("../api/csv", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../api/csv")>()),
+  fetchCsv: vi.fn(),
+}));
+
+vi.mock("../saveFile", () => ({ saveFile: vi.fn() }));
 
 const MANAGER_USER: StaffUser = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -142,6 +150,35 @@ describe("DonationsPage", () => {
       expect(fetchMock).not.toHaveBeenCalled();
     },
   );
+
+  it("exports every donation that matches the filters", async () => {
+    const user = userEvent.setup();
+    vi.mocked(fetchCsv).mockResolvedValue({
+      fileName: "donations.csv",
+      content: new Blob(),
+    });
+    renderPage();
+    await screen.findByText("Maria K.");
+
+    await user.selectOptions(screen.getByLabelText("Status"), "CANCELLED");
+    await waitFor(() =>
+      expect(fetchMock.mock.lastCall?.[0].status).toBe("CANCELLED"),
+    );
+    await user.click(screen.getByRole("button", { name: "Export CSV" }));
+
+    expect(fetchCsv).toHaveBeenCalledWith(
+      "/admin/donations/export?status=CANCELLED",
+      "donations",
+    );
+  });
+
+  it("switches the export off when nothing matches", async () => {
+    fetchMock.mockResolvedValue(createList({ items: [], total: 0 }));
+    renderPage();
+
+    await screen.findByText("No matching donations.");
+    expect(screen.getByRole("button", { name: "Export CSV" })).toBeDisabled();
+  });
 
   it("changes the page and the number of rows", async () => {
     const user = userEvent.setup();

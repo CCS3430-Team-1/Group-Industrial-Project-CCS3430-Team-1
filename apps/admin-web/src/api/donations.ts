@@ -1,6 +1,9 @@
-import type { DonationList, DonationQuery } from "../types";
-
-const DEFAULT_API_BASE_URL = "/api/v1";
+import type {
+  DonationFilterValues,
+  DonationList,
+  DonationQuery,
+} from "../types";
+import { getApiUrl } from "./url";
 
 export class DonationApiError extends Error {
   constructor(readonly status: number) {
@@ -9,21 +12,26 @@ export class DonationApiError extends Error {
   }
 }
 
-function getDonationsUrl(query: DonationQuery): string {
-  const baseUrl: string =
-    import.meta.env.VITE_API_BASE_URL?.trim() || DEFAULT_API_BASE_URL;
-  const params = new URLSearchParams({
-    page: String(query.page),
-    pageSize: String(query.pageSize),
-  });
+function getFilterParams(filters: DonationFilterValues): URLSearchParams {
+  const params = new URLSearchParams();
+  if (filters.search) params.set("q", filters.search);
+  if (filters.status) params.set("status", filters.status);
+  if (filters.type) params.set("type", filters.type);
+  if (filters.fromDate) params.set("from", filters.fromDate);
+  if (filters.toDate) params.set("to", filters.toDate);
+  return params;
+}
 
-  if (query.search) params.set("q", query.search);
-  if (query.status) params.set("status", query.status);
-  if (query.type) params.set("type", query.type);
-  if (query.fromDate) params.set("from", query.fromDate);
-  if (query.toDate) params.set("to", query.toDate);
+function getDonationsPath(query: DonationQuery): string {
+  const params = getFilterParams(query);
+  params.set("page", String(query.page));
+  params.set("pageSize", String(query.pageSize));
+  return `/admin/donations?${params}`;
+}
 
-  return `${baseUrl.replace(/\/+$/, "")}/admin/donations?${params}`;
+export function getDonationsExportPath(filters: DonationFilterValues): string {
+  const params = getFilterParams(filters).toString();
+  return `/admin/donations/export${params ? `?${params}` : ""}`;
 }
 
 export async function fetchDonations(
@@ -32,7 +40,7 @@ export async function fetchDonations(
 ): Promise<DonationList> {
   let response: Response;
   try {
-    response = await fetch(getDonationsUrl(query), {
+    response = await fetch(getApiUrl(getDonationsPath(query)), {
       method: "GET",
       credentials: "include",
       headers: { Accept: "application/json" },
