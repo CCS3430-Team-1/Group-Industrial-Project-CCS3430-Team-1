@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Link, Navigate, useSearchParams } from "react-router";
 import type { PaymentReturn } from "../api/client";
 import { resultLink, usePaymentReturn, type ResultState } from "../donation/paymentReturn";
+import { usePageTitle } from "../i18n/usePageTitle";
 import { paths } from "../routes";
 
 const buttonLink = "wl-btn wl-btn--secondary wl-btn--md";
@@ -17,6 +18,11 @@ export function PaymentReturnPage({ result }: { result: PaymentReturn["result"] 
   const { t } = useTranslation();
   const [params] = useSearchParams();
   const { state, retry } = usePaymentReturn(result, params.get("s"));
+  const title =
+    state.phase === "checking" || state.phase === "done"
+      ? t("result.pending.title")
+      : t(`result.${state.phase}.title`);
+  usePageTitle(title);
 
   if (state.phase === "done") {
     const next: ResultState = { donation: state.donation };
@@ -33,7 +39,7 @@ export function PaymentReturnPage({ result }: { result: PaymentReturn["result"] 
     <section className="container result" aria-labelledby="result-title" aria-live="polite">
       {state.phase === "checking" && <span className="spinner" aria-hidden="true" />}
       <h1 id="result-title" className="result__title">
-        {state.phase === "checking" ? t("result.pending.title") : t(`result.${state.phase}.title`)}
+        {title}
       </h1>
       <p className="result__text">
         {state.phase === "checking" ? t("result.pending.text") : t(`result.${state.phase}.text`)}

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { RouterProvider, createMemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
@@ -44,7 +44,7 @@ describe("stopping a monthly donation", () => {
     const title = await heading("Your monthly donation has stopped");
     expect(title).toHaveFocus();
     expect(screen.getByText("Stopped on 27 December 2026")).toBeInTheDocument();
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(within(screen.getByRole("main")).queryByRole("button")).not.toBeInTheDocument();
 
     expect(cancelCalls(fetchMock)).toHaveLength(1);
     const [, init] = cancelCalls(fetchMock)[0]!;
@@ -79,7 +79,7 @@ describe("a link that does not work", () => {
     renderAt(search);
     expect(await heading("This link doesn’t work")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Email WE LEAD" })).toHaveAttribute("href", "mailto:hello@joinwelead.org");
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(within(screen.getByRole("main")).queryByRole("button")).not.toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

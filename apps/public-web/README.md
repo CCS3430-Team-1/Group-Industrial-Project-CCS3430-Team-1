@@ -97,9 +97,9 @@ in plain words. If a rule changes there, change the texts under `privacy` in the
 - Every text a donor sees lives in `src/i18n/locales/<lang>.json`. Components use `t("key")`.
 - `npm run lint` fails on text written straight into JSX, including `alt`, `title` and `aria-label`.
 - English (`en.json`) is the reference: `t()` only accepts keys that exist there, so a typo fails the type check.
-- **Adding Greek (T26, #37):** copy the keys of `en.json` into `el.json` and translate the values, keeping
-  `{{placeholders}}` as they are. Greek switches on by itself once every key is translated, and the
-  language switcher appears in the header. Until then Greek visitors get English, so no page mixes the two.
+- **Greek (T26, #37):** a new text in `en.json` needs its Greek text in `el.json` too, with the same
+  `{{placeholders}}`. If one is missing, a test fails and the site is offered in English only, so no page
+  mixes the two.
 - The language comes from `?lang=el`, then the visitor's last choice, then the browser's languages.
   `<html lang>` and the page title follow it.
 

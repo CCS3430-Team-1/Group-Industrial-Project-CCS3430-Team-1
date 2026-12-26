@@ -21,9 +21,9 @@ describe("translation files", () => {
     }
   });
 
-  it("offers Greek only once it is complete", () => {
-    expect(availableLanguages.includes("el")).toBe(isComplete(en, el));
-    expect(availableLanguages).toContain("en");
+  it("offers Greek, which has every text", () => {
+    expect(isComplete(en, el)).toBe(true);
+    expect(availableLanguages).toEqual(["en", "el"]);
   });
 });
 

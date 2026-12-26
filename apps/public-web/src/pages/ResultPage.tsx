@@ -9,6 +9,7 @@ import { BankTransfer } from "../donation/BankTransfer";
 import type { DonationPrefill } from "../donation/DonationForm";
 import { isDonationRef, isFinal, resultLink, toneOf, type ResultState } from "../donation/paymentReturn";
 import { usePageContent } from "../donation/usePageContent";
+import { usePageTitle } from "../i18n/usePageTitle";
 import { WELEAD_CONTACT_EMAIL, WELEAD_SITE_URL, paths } from "../routes";
 
 const badgeTone: Record<StatusTone, BadgeTone> = {
@@ -46,6 +47,7 @@ function useDonation(ref: string | null, handedOver: DonationStatusView | undefi
  */
 export function ResultPage({ variant }: { variant: StatusTone }) {
   const { t, i18n } = useTranslation();
+  usePageTitle(t(`result.${variant}.title`));
   const [params] = useSearchParams();
   const location = useLocation();
   const handedOver = (location.state as ResultState | null)?.donation;

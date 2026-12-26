@@ -43,13 +43,15 @@ const firstMonthly = () =>
 const renewal = (nextChargeOn: Date | null = new Date("2027-02-04T00:00:00Z")) =>
   paidDonation({ type: "MONTHLY", renewal: true, subscription: { id: "sub-1", nextChargeOn, cancelToken: null } });
 
-/** Fills the Greek catalog for one test, as the T26 translation will. */
+const GREEK = { ...CATALOGS.el };
+
+/** Replaces Greek texts for one test. */
 function withGreek(messages: Partial<Messages>) {
   Object.assign(CATALOGS.el, messages);
 }
 
 afterEach(() => {
-  for (const key of Object.keys(CATALOGS.el)) delete CATALOGS.el[key as MessageKey];
+  Object.assign(CATALOGS.el, GREEK);
   vi.restoreAllMocks();
 });
 
@@ -121,8 +123,8 @@ describe("donor confirmation", () => {
     expect(email.text).toContain(`Dear <img src=x onerror="alert(1)"> O'Brien & Co,`);
   });
 
-  it("is in English for a Greek donor until the Greek texts are complete", () => {
-    withGreek({ "donor.greeting": "Αγαπητή/ε {name}," });
+  it("is in English for a Greek donor when a Greek text is missing", () => {
+    delete CATALOGS.el["donor.closing"];
 
     const email = donorConfirmation(paidDonation({ locale: "el" }), CANCEL_PAGE, false);
 
@@ -143,6 +145,30 @@ describe("donor confirmation", () => {
     expect(email.text).toContain("[el] Amount: 20,00\u00a0€");
     expect(email.text).toContain("[el] Date: 4 Δεκεμβρίου 2026");
     expect(email.html).toContain('<html lang="el">');
+  });
+
+  it("thanks a Greek donor with the Greek texts", () => {
+    const email = donorConfirmation(paidDonation({ locale: "el" }), CANCEL_PAGE, true);
+
+    expect(email.subject).toBe("Σε ευχαριστούμε για τη δωρεά σου στη WE LEAD");
+    expect(email.text).toBe(
+      [
+        "Γεια σου Maria Papadopoulou,",
+        "",
+        "Σε ευχαριστούμε για τη δωρεά σου στη WE LEAD. Λάβαμε την πληρωμή σου.",
+        "",
+        "Ποσό: 20,00\u00a0€",
+        "Ημερομηνία: 4 Δεκεμβρίου 2026",
+        "Τύπος: Εφάπαξ",
+        "Κωδικός αναφοράς: d_7Hq2xK9pLm3N",
+        "",
+        "Θα βρεις τη βεβαίωση της δωρεάς σου συνημμένη σε αυτό το email.",
+        "",
+        "Με ευγνωμοσύνη,",
+        "Η ομάδα της WE LEAD",
+        "",
+      ].join("\n"),
+    );
   });
 });
 
@@ -193,6 +219,13 @@ describe("donation certificate", () => {
     const { text } = await read((await donationCertificate(paidDonation({ locale: "el" }))).content);
     expect(text).toContain("Βεβαίωση δωρεάς");
     expect(text).toContain("20,00 € – 4 Δεκεμβρίου 2026");
+  });
+
+  it("fits the Greek texts on one page", async () => {
+    const { totalPages, text } = await read((await donationCertificate(paidDonation({ locale: "el" }))).content);
+    expect(totalPages).toBe(1);
+    expect(text).toContain("δώρισε 20,00 € στη WE LEAD στις 4 Δεκεμβρίου 2026.");
+    expect(text).toContain("δεν είναι φορολογική απόδειξη");
   });
 });
 
@@ -254,6 +287,8 @@ describe("translations", () => {
 
   it("use English when a language is incomplete", () => {
     expect(emailLocale("en")).toBe("en");
+    expect(emailLocale("el")).toBe("el");
+    delete CATALOGS.el["donor.closing"];
     expect(emailLocale("el")).toBe("en");
   });
 
