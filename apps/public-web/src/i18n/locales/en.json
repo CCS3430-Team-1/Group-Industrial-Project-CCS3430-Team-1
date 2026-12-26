@@ -82,6 +82,7 @@
         "long": "Use at most 254 characters."
       },
       "provider": "Our payment provider isn’t responding right now. Nothing has been charged. Please try again in a moment.",
+      "busy": "Too many donations were started from your connection. Nothing has been charged. Please try again in 15 minutes, or donate by bank transfer.",
       "network": "We couldn’t connect. Check your internet connection and try again.",
       "generic": "Something went wrong on our side. Nothing has been charged. Please try again."
     },

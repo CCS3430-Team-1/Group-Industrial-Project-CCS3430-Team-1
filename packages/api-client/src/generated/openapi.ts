@@ -658,7 +658,7 @@ export interface components {
                 "application/json": components["schemas"]["Error"];
             };
         };
-        /** @description Too many login attempts. */
+        /** @description Too many login attempts, or too many donations started from one address. */
         TooManyRequests: {
             headers: {
                 /** @description Seconds to wait. */
@@ -790,6 +790,7 @@ export interface operations {
                 };
             };
             400: components["responses"]["ValidationError"];
+            429: components["responses"]["TooManyRequests"];
             502: components["responses"]["ProviderError"];
         };
     };
@@ -1034,6 +1035,7 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: components["responses"]["CsvFile"];
+            400: components["responses"]["ValidationError"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
         };
@@ -1061,6 +1063,7 @@ export interface operations {
                     "application/json": components["schemas"]["OptInPage"];
                 };
             };
+            400: components["responses"]["ValidationError"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
         };

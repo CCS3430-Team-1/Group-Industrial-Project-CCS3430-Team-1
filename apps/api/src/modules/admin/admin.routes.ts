@@ -1,7 +1,12 @@
-import { Router } from "express";
+import { Router, type Request } from "express";
 import { sendCsv } from "../../http/csv.js";
 import { donationExportQuerySchema, donationListQuerySchema, optInListQuerySchema } from "./admin.schema.js";
 import type { AdminService } from "./admin.service.js";
+
+/** Donor data leaves the system in these files, so the log says who took it (docs/privacy.md). */
+function logExport(req: Request, what: string): void {
+  console.log(`Export of ${what} by staff user ${req.user?.id ?? "unknown"}.`);
+}
 
 /**
  * Donor data for managers (tag `Admin` in the contract). Mounted under
@@ -17,7 +22,9 @@ export function adminRoutes(service: AdminService): Router {
 
   // exportDonations
   router.get("/donations/export", async (req, res) => {
-    sendCsv(res, "donations", await service.exportDonations(donationExportQuerySchema.parse(req.query)));
+    const csv = await service.exportDonations(donationExportQuerySchema.parse(req.query));
+    logExport(req, "donations");
+    sendCsv(res, "donations", csv);
   });
 
   // listOptIns
@@ -26,8 +33,10 @@ export function adminRoutes(service: AdminService): Router {
   });
 
   // exportOptIns
-  router.get("/opt-ins/export", async (_req, res) => {
-    sendCsv(res, "opt-ins", await service.exportOptIns());
+  router.get("/opt-ins/export", async (req, res) => {
+    const csv = await service.exportOptIns();
+    logExport(req, "opt-ins");
+    sendCsv(res, "opt-ins", csv);
   });
 
   return router;

@@ -3,8 +3,10 @@ import express, { Router } from "express";
 import type { AppConfig } from "./config.js";
 import { errorHandler, notFound } from "./http/errors.js";
 import { keepRawBody } from "./http/raw-body.js";
+import { createDonationRateLimit, type DonationRateLimitOptions } from "./middleware/donation-rate-limit.js";
 import { createLoginRateLimit, type LoginRateLimitOptions } from "./middleware/login-rate-limit.js";
 import { createRequireRole } from "./middleware/require-role.js";
+import { securityHeaders } from "./middleware/security-headers.js";
 import { adminRoutes } from "./modules/admin/admin.routes.js";
 import type { AdminService } from "./modules/admin/admin.service.js";
 import { MANAGER_ONLY, STAFF_ROLES } from "./modules/auth/roles.js";
@@ -36,6 +38,8 @@ export interface AppDeps {
   isDatabaseUp: () => Promise<boolean>;
   /** Overrides the default login rate limits (used by tests). */
   loginRateLimit?: LoginRateLimitOptions;
+  /** Overrides the default limit on new donations (used by tests). */
+  donationRateLimit?: DonationRateLimitOptions;
 }
 
 /** Builds the Express app. Dependencies are passed in so tests can use fakes. */
@@ -44,6 +48,7 @@ export function createApp(deps: AppDeps) {
   const app = express();
   app.disable("x-powered-by");
   app.set("trust proxy", config.trustProxy);
+  app.use(securityHeaders);
   // Viva's webhook events are a few kB with ~90 fields; they also keep the
   // raw text for the order code. Every other body is small.
   app.use(`${API_BASE_PATH}/webhooks`, express.json({ limit: "100kb", verify: keepRawBody }));
@@ -57,7 +62,7 @@ export function createApp(deps: AppDeps) {
   // Public endpoints.
   router.use(healthRoutes(deps.isDatabaseUp));
   router.use(contentRoutes(deps.content));
-  router.use(donationRoutes(deps.donations));
+  router.use(donationRoutes(deps.donations, createDonationRateLimit(deps.donationRateLimit)));
   router.use(subscriptionRoutes(deps.subscriptions));
   router.use(paymentRoutes(deps.donations, deps.paymentEvents));
 

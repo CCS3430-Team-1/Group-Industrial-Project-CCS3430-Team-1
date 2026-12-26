@@ -84,6 +84,8 @@ paths:
                 $ref: '#/components/schemas/DonationCheckout'
         '400':
           $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '502':
           $ref: '#/components/responses/ProviderError'
 
@@ -306,6 +308,8 @@ paths:
       responses:
         '200':
           $ref: '#/components/responses/CsvFile'
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -328,6 +332,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/OptInPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -620,7 +626,7 @@ components:
               code: NOT_FOUND
               message: Not found.
     TooManyRequests:
-      description: Too many login attempts.
+      description: Too many login attempts, or too many donations started from one address.
       headers:
         Retry-After:
           description: Seconds to wait.

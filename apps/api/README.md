@@ -11,10 +11,13 @@ Express + TypeScript API (see `docs/adr/0001-architecture-and-api-contract.md` a
 | `npm start` | Runs the build. |
 | `npm test` | Unit tests (vitest + supertest). No database needed. |
 | `npm run db:schema` / `db:seed` / `db:reset` | Prisma migrations and seed data. |
+| `npm run staff` | Creates staff accounts, resets their passwords or turns them off (below). |
 
 Environment: `DATABASE_URL`, `JWT_SECRET` (at least 32 characters), and optionally `PORT`,
 `COOKIE_SECURE` (`false` only for plain-HTTP local testing) and `TRUST_PROXY` (number of proxies in
-front of the API, e.g. `1` behind the Nginx `web` container). Payment settings are under
+front of the API, e.g. `1` behind the Nginx `web` container). With `NODE_ENV=production` the API
+requires `TRUST_PROXY` and refuses `COOKIE_SECURE=false` and the `JWT_SECRET` from `.env.example`
+(see `docs/security.md`). Payment settings are under
 [Payments](#payments-hosted-checkout-t11) and [Webhooks and monthly donations](#webhooks-and-monthly-donations-t12),
 e-mail settings under [E-mails](#e-mails-t13).
 
@@ -26,7 +29,20 @@ e-mail settings under [E-mails](#e-mails-t13).
 - Failed logins are rate limited: 5 per e-mail and 20 per IP in 15 minutes, then `429 RATE_LIMITED`
   with `Retry-After`. Successful logins do not count. Counters are in memory (one API container).
 - Wrong password, unknown e-mail and deactivated account all get the same `401`.
+- Refused and blocked logins are logged with the IP address, without the e-mail.
 - Seeded accounts (local only): `manager@welead.org` and `reporter@welead.org`, password `ChangeMe123!`.
+  Set `SEED_STAFF_PASSWORD` to use another one. Seeding again does not change the password of an existing account.
+
+### Staff accounts
+
+There is no sign-up page. Accounts are managed from the command line, with `DATABASE_URL` set:
+
+```sh
+npm run staff -- set ana@example.org MANAGER      # create, or reset the password and role
+npm run staff -- deactivate ana@example.org       # works at once, also for open sessions
+```
+
+`set` prints a random password once. Only its hash is stored.
 
 ### Protecting an endpoint
 
@@ -48,7 +64,7 @@ at once.
 - `POST /api/v1/donations` validates the donor input (zod, mirrors `DonationCreate`), saves the donor
   (one per e-mail, case-insensitive; an unticked box never withdraws an earlier opt-in) and a
   `PENDING` donation, then asks the payment provider for a checkout URL. Provider down → `502`, the
-  donation stays `PENDING`.
+  donation stays `PENDING`. One IP address can start 60 donations in 15 minutes, then gets `429`.
 - `GET /api/v1/donations/{ref}/status` returns status, type and amount, no personal data.
 - `GET /api/v1/content?locale=en|el` serves the why-donate text, impact numbers, IBAN and account
   holder from `content_blocks`; a block missing in Greek falls back to English.
@@ -64,11 +80,12 @@ Everything here is `MANAGER` only and sent with `Cache-Control: no-store`.
   (days in UTC, both inclusive, matched on the creation date) and `q` (part of the donor's name or
   e-mail, any case). Pages: `page` and `pageSize` (default 25, at most 100).
 - `GET /api/v1/admin/opt-ins` lists donors who ticked the newsletter box, latest first, with `q` and the
-  same paging. They are listed from the moment they send the form, even if the payment is never completed.
+  same paging. Only donors with at least one `PAID` donation are listed, because anyone can send the form
+  with somebody else's e-mail (`docs/privacy.md`).
 - `GET /api/v1/admin/donations/export` (same filters) and `GET /api/v1/admin/opt-ins/export` download every
   matching row as CSV. The files start with a UTF-8 byte order mark so that Excel shows Greek names.
   A text that starts with `=`, `+`, `-` or `@` gets a leading `'`, because donors type their own names
-  and a spreadsheet would run it as a formula. `src/http/csv.ts` does both, for any other export too.
+  and a spreadsheet would run it as a formula. Each export is logged with the staff user's id. `src/http/csv.ts` does both, for any other export too.
 - `GET` and `PUT /api/v1/admin/content` read and replace the page content of one language. All blocks are
   saved together or not at all, with the editor's user id in `updated_by`. On top of the contract's
   limits, blank texts and an IBAN with wrong check digits get `400`. The public `GET /content` may be

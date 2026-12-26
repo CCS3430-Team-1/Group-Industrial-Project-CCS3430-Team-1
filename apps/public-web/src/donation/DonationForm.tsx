@@ -35,7 +35,7 @@ function startingAmount(prefill: DonationPrefill | undefined): { preset: PresetE
   return { preset: null, other: prefill.amountCents % 100 === 0 ? String(euros) : euros.toFixed(2) };
 }
 type FieldErrors = { amount?: AmountError; name?: NameError; email?: EmailError };
-type FormError = "provider" | "network" | "generic";
+type FormError = "provider" | "busy" | "network" | "generic";
 
 const FIELD_IDS: Record<Field, string> = {
   amount: "donation-other-amount",
@@ -163,6 +163,8 @@ export function DonationForm({
         }
       } else if (error instanceof ApiError && error.status === 502) {
         setFormError("provider");
+      } else if (error instanceof ApiError && error.status === 429) {
+        setFormError("busy");
       } else if (error instanceof ApiError && error.status === 0) {
         setFormError("network");
       } else {
