@@ -224,7 +224,7 @@ Base path: `/api/v1` · Monetary amounts in integer euro cents (`500`–`1000000
 | **Public** | `GET /content`, `POST /donations`, `GET /donations/{ref}/status`, `POST /subscriptions/cancel` | Public |
 | **Payments** | `POST /payments/return`, `GET /webhooks/viva`, `POST /webhooks/viva` | Public / Viva |
 | **Auth** | `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` | Staff session |
-| **Admin** | `GET /admin/donations`, `GET /admin/donations/export`, `GET /admin/opt-ins`, `GET /admin/opt-ins/export`, `GET\|PUT /admin/content` | `MANAGER` |
+| **Admin** | `GET /admin/donations`, `GET /admin/donations/export`, `GET /admin/opt-ins`, `GET /admin/opt-ins/export`, `POST /admin/opt-ins/withdraw`, `GET\|PUT /admin/content` | `MANAGER` |
 | **Reports** | `GET /reports/totals`, `GET /reports/monthly-trend`, `GET /reports/split`, `GET /reports/export` | `MANAGER`, `REPORTER` |
 | **System** | `GET /health` | Public |
 

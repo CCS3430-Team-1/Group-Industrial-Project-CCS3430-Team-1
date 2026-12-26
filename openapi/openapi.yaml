@@ -353,6 +353,33 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /admin/opt-ins/withdraw:
+    post:
+      tags: [Admin]
+      operationId: withdrawOptIn
+      summary: Record a newsletter unsubscribe
+      description: |
+        Withdraws the newsletter consent of the donor with this e-mail (any case), so
+        they leave the opt-ins list and the CSV export. They come back only by ticking
+        the box again. Donations are not changed. An address that is not on the list
+        also gets 204, so repeating the request is safe.
+      x-roles: [MANAGER]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OptInWithdraw'
+      responses:
+        '204':
+          description: The address is not on the opt-ins list any more.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
   /admin/content:
     get:
       tags: [Admin]
@@ -936,6 +963,16 @@ components:
         optInAt:
           type: string
           format: date-time
+
+    OptInWithdraw:
+      type: object
+      additionalProperties: false
+      required: [email]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
 
     DonationPage:
       type: object

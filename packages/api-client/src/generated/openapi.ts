@@ -269,6 +269,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/opt-ins/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record a newsletter unsubscribe
+         * @description Withdraws the newsletter consent of the donor with this e-mail (any case), so
+         *     they leave the opt-ins list and the CSV export. They come back only by ticking
+         *     the box again. Donations are not changed. An address that is not on the list
+         *     also gets 204, so repeating the request is safe.
+         */
+        post: operations["withdrawOptIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/content": {
         parameters: {
             query?: never;
@@ -531,6 +554,10 @@ export interface components {
             email: string;
             /** Format: date-time */
             optInAt: string;
+        };
+        OptInWithdraw: {
+            /** Format: email */
+            email: string;
         };
         DonationPage: {
             items: components["schemas"]["AdminDonation"][];
@@ -1078,6 +1105,31 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: components["responses"]["CsvFile"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    withdrawOptIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OptInWithdraw"];
+            };
+        };
+        responses: {
+            /** @description The address is not on the opt-ins list any more. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationError"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
         };

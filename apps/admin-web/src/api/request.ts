@@ -24,7 +24,7 @@ async function getErrorDetails(response: Response): Promise<ApiErrorDetail[]> {
   }
 }
 
-async function requestJson<T>(path: string, init: RequestInit): Promise<T> {
+async function send(path: string, init: RequestInit): Promise<Response> {
   let response: Response;
   try {
     response = await fetch(getApiUrl(path), {
@@ -39,6 +39,11 @@ async function requestJson<T>(path: string, init: RequestInit): Promise<T> {
     throw new ApiError(response.status, await getErrorDetails(response));
   }
 
+  return response;
+}
+
+async function requestJson<T>(path: string, init: RequestInit): Promise<T> {
+  const response = await send(path, init);
   return (await response.json()) as T;
 }
 
@@ -53,6 +58,15 @@ export function fetchJson<T>(path: string, signal?: AbortSignal): Promise<T> {
 export function putJson<T>(path: string, body: unknown): Promise<T> {
   return requestJson<T>(path, {
     method: "PUT",
+    headers: { Accept: "application/json", "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+/** For endpoints that answer without a body. */
+export async function postJson(path: string, body: unknown): Promise<void> {
+  await send(path, {
+    method: "POST",
     headers: { Accept: "application/json", "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });

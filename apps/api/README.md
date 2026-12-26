@@ -85,6 +85,9 @@ Everything here is `MANAGER` only and sent with `Cache-Control: no-store`.
 - `GET /api/v1/admin/opt-ins` lists donors who ticked the newsletter box, latest first, with `q` and the
   same paging. Only donors with at least one `PAID` donation are listed, because anyone can send the form
   with somebody else's e-mail (`docs/privacy.md`).
+- `POST /api/v1/admin/opt-ins/withdraw` with `{ "email": "..." }` records a newsletter unsubscribe (#69). The donor leaves
+  the list and the export and comes back only by ticking the box again. It answers `204` even if the address is not on the
+  list, so it can be repeated. The e-mail is in the body and not in the address, to keep it out of server logs.
 - `GET /api/v1/admin/donations/export` (same filters) and `GET /api/v1/admin/opt-ins/export` download every
   matching row as CSV. The files start with a UTF-8 byte order mark so that Excel shows Greek names.
   A text that starts with `=`, `+`, `-` or `@` gets a leading `'`, because donors type their own names

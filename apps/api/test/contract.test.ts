@@ -4,6 +4,7 @@ import {
   donationRefSchema,
   paymentReturnSchema,
 } from "../src/modules/donations/donation.schema.js";
+import { optInWithdrawSchema } from "../src/modules/admin/admin.schema.js";
 import { newDonationRef } from "../src/modules/donations/donation.service.js";
 import { newCancelToken } from "../src/modules/subscriptions/cancel-token.js";
 import { subscriptionCancelSchema } from "../src/modules/subscriptions/subscription.schema.js";
@@ -112,6 +113,22 @@ describe("SubscriptionCancel matches the contract", () => {
   });
 });
 
+describe("OptInWithdraw matches the contract", () => {
+  const contract = schemaValidator("OptInWithdraw");
+  const bodies: [string, unknown][] = [
+    ["an e-mail", { email: "maria@example.com" }],
+    ["not an e-mail", { email: "maria" }],
+    ["over 254 characters", { email: `${"m".repeat(64)}@${"a".repeat(186)}.com` }],
+    ["missing e-mail", {}],
+    ["extra property", { email: "maria@example.com", reason: "x" }],
+    ["null body", null],
+  ];
+
+  it.each(bodies)("%s", (_name, body) => {
+    expect(optInWithdrawSchema.safeParse(body).success).toBe(contract(body));
+  });
+});
+
 describe("implemented endpoints are in the contract", () => {
   const implemented: [path: string, method: string, statuses: string[]][] = [
     ["/admin/content", "get", ["200", "401", "403"]],
@@ -120,6 +137,7 @@ describe("implemented endpoints are in the contract", () => {
     ["/admin/donations/export", "get", ["200", "400", "401", "403"]],
     ["/admin/opt-ins", "get", ["200", "400", "401", "403"]],
     ["/admin/opt-ins/export", "get", ["200", "401", "403"]],
+    ["/admin/opt-ins/withdraw", "post", ["204", "400", "401", "403"]],
     ["/content", "get", ["200", "400", "500"]],
     ["/donations", "post", ["201", "400", "429", "502"]],
     ["/donations/{ref}/status", "get", ["200", "404"]],

@@ -1,5 +1,5 @@
 import type { OptInList, OptInQuery } from "../types";
-import { fetchJson } from "./request";
+import { fetchJson, postJson } from "./request";
 
 export const OPT_INS_EXPORT_PATH = "/admin/opt-ins/export";
 
@@ -13,4 +13,9 @@ export function fetchOptIns(
   });
   if (query.search) params.set("q", query.search);
   return fetchJson<OptInList>(`/admin/opt-ins?${params}`, signal);
+}
+
+/** Records that somebody left the newsletter. */
+export function removeOptIn(email: string): Promise<void> {
+  return postJson("/admin/opt-ins/withdraw", { email });
 }

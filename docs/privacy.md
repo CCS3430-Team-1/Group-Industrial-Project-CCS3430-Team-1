@@ -34,7 +34,7 @@ Card details never reach our servers: donors pay on Viva's page. The public site
 - Ticking it stores the time and the version of the wording (`v1.0`). If the wording changes, `NEWSLETTER_CONSENT_VERSION` must change too.
 - Donating again without the tick does not withdraw consent, and does not renew it.
 - The opt-ins list and export contain only people who have paid at least once. The form does not check who owns an e-mail address, so this keeps out addresses typed by somebody else.
-- **Withdrawal:** when somebody unsubscribes, record it here too (the query below). Otherwise the next export adds them again. The [newsletter guide](newsletter.md) describes the export and import.
+- **Withdrawal:** when somebody unsubscribes, choose **Remove** next to their name on the **Opt-ins** page (#69). Otherwise the next export adds them again. The [newsletter guide](newsletter.md) describes the export and import.
 
 ## How long it is kept
 
@@ -51,13 +51,3 @@ Card details never reach our servers: donors pay on Viva's page. The public site
 **If a donor asks** to see their data, send them their rows. If they ask for deletion, stop the newsletter at once and delete everything the 5-year rule does not cover. Answer within one month.
 
 The API removes old donor data by itself every day (#70, [how it works](../apps/api/README.md#clean-up-of-old-donor-data-70)). `DONOR_CLEANUP_ENABLED=false` turns that off, and then these limits are not kept. The WE LEAD inbox, the logs and the backups are outside the platform and need their own clean-up.
-
-## Doing it by hand
-
-Newsletter withdrawals are recorded with SQL until managers get a button for it (#69):
-
-```sql
--- Newsletter consent withdrawn
-UPDATE donors SET newsletter_opt_in = false, opt_in_at = NULL, consent_text_version = NULL
-WHERE lower(email) = lower('person@example.com');
-```
