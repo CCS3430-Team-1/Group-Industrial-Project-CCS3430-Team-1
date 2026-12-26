@@ -3,7 +3,7 @@ import type {
   DonationList,
   DonationQuery,
 } from "../types";
-import { fetchList } from "./list";
+import { fetchJson } from "./request";
 
 function getFilterParams(filters: DonationFilterValues): URLSearchParams {
   const params = new URLSearchParams();
@@ -31,5 +31,5 @@ export function fetchDonations(
   query: DonationQuery,
   signal?: AbortSignal,
 ): Promise<DonationList> {
-  return fetchList<DonationList>(getDonationsPath(query), signal);
+  return fetchJson<DonationList>(getDonationsPath(query), signal);
 }

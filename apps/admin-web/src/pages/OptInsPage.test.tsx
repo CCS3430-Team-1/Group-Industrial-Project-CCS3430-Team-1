@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthClient, StaffUser } from "../api/auth";
 import { fetchCsv } from "../api/csv";
-import { ListApiError } from "../api/list";
+import { ApiError } from "../api/request";
 import { fetchOptIns } from "../api/optIns";
 import { AuthProvider } from "../auth/AuthContext";
 import type { OptIn, OptInList } from "../types";
@@ -117,7 +117,7 @@ describe("OptInsPage", () => {
 
   it("explains a failed request and loads the list on a second try", async () => {
     const user = userEvent.setup();
-    fetchMock.mockRejectedValueOnce(new ListApiError(500));
+    fetchMock.mockRejectedValueOnce(new ApiError(500));
     renderPage();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -130,7 +130,7 @@ describe("OptInsPage", () => {
   });
 
   it("checks the session again when the API answers 401", async () => {
-    fetchMock.mockRejectedValueOnce(new ListApiError(401));
+    fetchMock.mockRejectedValueOnce(new ApiError(401));
     const { client } = renderPage();
 
     await waitFor(() => expect(client.getCurrentUser).toHaveBeenCalledTimes(1));

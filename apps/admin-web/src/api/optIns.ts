@@ -1,5 +1,5 @@
 import type { OptInList, OptInQuery } from "../types";
-import { fetchList } from "./list";
+import { fetchJson } from "./request";
 
 export const OPT_INS_EXPORT_PATH = "/admin/opt-ins/export";
 
@@ -12,5 +12,5 @@ export function fetchOptIns(
     pageSize: String(query.pageSize),
   });
   if (query.search) params.set("q", query.search);
-  return fetchList<OptInList>(`/admin/opt-ins?${params}`, signal);
+  return fetchJson<OptInList>(`/admin/opt-ins?${params}`, signal);
 }

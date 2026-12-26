@@ -5,7 +5,7 @@ import {
   Table,
   type TableColumn,
 } from "@welead/ui";
-import type { ListState } from "../useList";
+import type { ApiDataState } from "../useApiData";
 import { DonationPagination } from "./DonationPagination";
 
 interface PagedList<Row> {
@@ -19,7 +19,7 @@ interface ListTableProps<Row> {
   name: string;
   caption: string;
   columns: TableColumn<Row>[];
-  state: ListState<PagedList<Row>>;
+  state: ApiDataState<PagedList<Row>>;
   rowKey: (row: Row) => string;
   className?: string;
   onPageChange: (page: number) => void;
@@ -36,7 +36,7 @@ export function ListTable<Row>({
   onPageChange,
   onPageSizeChange,
 }: ListTableProps<Row>) {
-  const { list, errorMessage, isLoading, retry } = state;
+  const { data: list, errorMessage, isLoading, retry } = state;
   const isRefreshing = isLoading && Boolean(list);
 
   if (errorMessage) {

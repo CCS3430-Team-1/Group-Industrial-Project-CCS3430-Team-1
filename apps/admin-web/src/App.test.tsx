@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthApiError, type AuthClient, type StaffUser } from "./api/auth";
+import { fetchContent } from "./api/content";
 import { fetchDonations } from "./api/donations";
 import { fetchOptIns } from "./api/optIns";
 import { routes } from "./App";
@@ -13,6 +14,11 @@ import type { DonationList } from "./types";
 vi.mock("./api/donations", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./api/donations")>()),
   fetchDonations: vi.fn(),
+}));
+
+vi.mock("./api/content", () => ({
+  fetchContent: vi.fn(),
+  saveContent: vi.fn(),
 }));
 
 vi.mock("./api/optIns", async (importOriginal) => ({
@@ -41,6 +47,13 @@ const DONATION_LIST: DonationList = {
 
 beforeEach(() => {
   vi.mocked(fetchDonations).mockReset().mockResolvedValue(DONATION_LIST);
+  vi.mocked(fetchContent).mockReset().mockResolvedValue({
+    locale: "en",
+    whyDonate: "Why text",
+    impactNumbers: [],
+    iban: "GR1601101250000000012300695",
+    accountHolder: "WE LEAD",
+  });
   vi.mocked(fetchOptIns)
     .mockReset()
     .mockResolvedValue({ items: [], page: 1, pageSize: 25, total: 0 });
@@ -325,6 +338,7 @@ describe("Role-based route guards", () => {
       expect(screen.queryByText("Maria K.")).not.toBeInTheDocument();
       expect(fetchDonations).not.toHaveBeenCalled();
       expect(fetchOptIns).not.toHaveBeenCalled();
+      expect(fetchContent).not.toHaveBeenCalled();
       expect(
         screen.queryByRole("heading", { level: 1, name: "Donations" }),
       ).not.toBeInTheDocument();

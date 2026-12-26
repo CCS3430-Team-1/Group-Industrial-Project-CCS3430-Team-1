@@ -64,7 +64,7 @@ describe("fetchDonations", () => {
     );
 
     await expect(fetchDonations(QUERY)).rejects.toMatchObject({
-      name: "ListApiError",
+      name: "ApiError",
       status: 403,
     });
   });

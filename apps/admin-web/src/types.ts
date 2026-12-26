@@ -8,6 +8,10 @@ export type OptIn = components["schemas"]["OptIn"];
 
 export type OptInList = components["schemas"]["OptInPage"];
 
+export type Locale = components["schemas"]["Locale"];
+
+export type PageContent = components["schemas"]["PageContent"];
+
 export type DonationStatus = components["schemas"]["DonationStatus"];
 
 export type DonationType = components["schemas"]["DonationType"];

@@ -6,7 +6,7 @@ import { ListTable } from "../components/ListTable";
 import { SearchField } from "../components/SearchField";
 import { formatDate } from "../format";
 import type { OptIn, OptInQuery } from "../types";
-import { useList } from "../useList";
+import { useApiData } from "../useApiData";
 
 const SEARCH_DELAY_MS = 300;
 
@@ -26,7 +26,7 @@ export function OptInsPage() {
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState(INITIAL_QUERY);
   const searchTimer = useRef<number | undefined>(undefined);
-  const optIns = useList(query, fetchOptIns);
+  const optIns = useApiData(query, fetchOptIns);
 
   useEffect(() => () => window.clearTimeout(searchTimer.current), []);
 

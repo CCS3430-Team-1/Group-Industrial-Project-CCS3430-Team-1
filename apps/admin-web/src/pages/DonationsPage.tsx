@@ -18,7 +18,7 @@ import type {
   DonationStatus,
   DonationType,
 } from "../types";
-import { useList } from "../useList";
+import { useApiData } from "../useApiData";
 
 const FILTER_DELAY_MS = 300;
 
@@ -105,7 +105,7 @@ export function DonationsPage() {
   const [dateError, setDateError] = useState<string | null>(null);
   const [query, setQuery] = useState(INITIAL_QUERY);
   const filterTimer = useRef<number | undefined>(undefined);
-  const donations = useList(query, fetchDonations);
+  const donations = useApiData(query, fetchDonations);
 
   useEffect(() => () => window.clearTimeout(filterTimer.current), []);
 
@@ -150,7 +150,7 @@ export function DonationsPage() {
           <CsvDownloadButton
             path={getDonationsExportPath(query)}
             name="donations"
-            disabled={donations.list?.total === 0}
+            disabled={donations.data?.total === 0}
           />
         }
       >

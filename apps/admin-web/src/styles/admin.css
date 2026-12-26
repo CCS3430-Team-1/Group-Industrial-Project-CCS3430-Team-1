@@ -419,3 +419,20 @@
 .admin-export-error__close:hover {
   background-color: var(--wl-color-danger-hover);
 }
+
+.admin-content-form {
+  max-width: 48rem;
+}
+
+.admin-impact-number {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--wl-space-3);
+}
+
+@media (max-width: 40rem) {
+  .admin-impact-number {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

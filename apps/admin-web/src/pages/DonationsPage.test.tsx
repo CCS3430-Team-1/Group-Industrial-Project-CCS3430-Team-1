@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthClient, StaffUser } from "../api/auth";
 import { fetchCsv } from "../api/csv";
 import { fetchDonations } from "../api/donations";
-import { ListApiError } from "../api/list";
+import { ApiError } from "../api/request";
 import { AuthProvider } from "../auth/AuthContext";
 import type { Donation, DonationList } from "../types";
 import { DonationsPage } from "./DonationsPage";
@@ -201,7 +201,7 @@ describe("DonationsPage", () => {
 
   it("explains a failed request and loads the list on a second try", async () => {
     const user = userEvent.setup();
-    fetchMock.mockRejectedValueOnce(new ListApiError(0));
+    fetchMock.mockRejectedValueOnce(new ApiError(0));
     renderPage();
 
     expect(
@@ -214,7 +214,7 @@ describe("DonationsPage", () => {
   });
 
   it("checks the session again when the API answers 401", async () => {
-    fetchMock.mockRejectedValueOnce(new ListApiError(401));
+    fetchMock.mockRejectedValueOnce(new ApiError(401));
     const { client } = renderPage();
 
     await waitFor(() => expect(client.getCurrentUser).toHaveBeenCalledTimes(1));
