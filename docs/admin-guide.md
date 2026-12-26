@@ -10,6 +10,7 @@ The pictures show invented donors.
 |---|---|---|
 | Reports: totals and charts, without names | Yes | Yes |
 | Donations, with donors' names and e-mails | Yes | No |
+| Monthly donations, and stopping them | Yes | No |
 | Newsletter opt-ins | Yes | No |
 | Texts and bank account on the donation page | Yes | No |
 
@@ -45,9 +46,20 @@ Every attempt to donate online is listed, newest first.
 
 ## Monthly donations
 
-The first payment starts a monthly donation. After that the platform charges the same amount every month by itself, and each payment appears in the list as a new donation of type "Monthly". If a payment is refused, it tries again 3 days later and 4 days after that. After three refusals the monthly donation stops.
+![The list of running monthly donations](assets/screenshot-admin-monthly.png)
 
-Donors stop it themselves with the link in their **first** confirmation e-mail. If a donor cannot find that e-mail, ask your technical contact to stop it, before the next payment day if possible.
+The first payment starts a monthly donation. After that the platform charges the same amount every month by itself, and each payment appears on **Donations** as a new donation of type "Monthly". If a payment is refused, it tries again 3 days later and 4 days after that. After three refusals the monthly donation stops.
+
+The **Monthly** page lists the monthly donations that are running now, with the day of the next payment. One that has stopped is no longer on it.
+
+**When a donor wants to stop:** they can do it themselves with the link in their **first** confirmation e-mail. If they cannot find that e-mail:
+
+1. Open **Monthly** and search for their name or e-mail.
+2. Check the e-mail address and the amount. One donor can have more than one monthly donation.
+3. Choose **Stop**, then **Stop donation**.
+4. Tell the donor. The platform sends no e-mail about it.
+
+No more payments are taken after that. Earlier payments stay on the list and are not refunded. You cannot start a stopped donation again; the donor has to make a new one.
 
 ## Refunds
 

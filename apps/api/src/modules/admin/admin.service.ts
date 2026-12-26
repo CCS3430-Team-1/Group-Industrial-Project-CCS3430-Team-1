@@ -1,5 +1,7 @@
 import { toCsv } from "../../http/csv.js";
-import type { AdminDonationRow, AdminRepository, OptInRow, Slice } from "./admin.repository.js";
+import { notFoundError } from "../../http/errors.js";
+import { isoDay } from "../subscriptions/schedule.js";
+import type { AdminDonationRow, AdminRepository, OptInRow, Slice, SubscriptionRow } from "./admin.repository.js";
 import type { DonationFilters } from "./admin.schema.js";
 
 export interface Paging {
@@ -7,7 +9,7 @@ export interface Paging {
   pageSize: number;
 }
 
-/** `DonationPage` and `OptInPage` in the contract. */
+/** `DonationPage`, `OptInPage` and `AdminSubscriptionPage` in the contract. */
 export interface Page<T> extends Paging {
   items: T[];
   total: number;
@@ -35,10 +37,17 @@ const toAdminDonation = (row: AdminDonationRow) => ({
 
 const toOptIn = (row: OptInRow) => ({ ...row, optInAt: row.optInAt.toISOString() });
 
+const toAdminSubscription = (row: SubscriptionRow) => ({
+  ...row,
+  startedAt: row.startedAt.toISOString(),
+  nextChargeOn: row.nextChargeOn && isoDay(row.nextChargeOn),
+});
+
 export type AdminDonation = ReturnType<typeof toAdminDonation>;
 export type OptIn = ReturnType<typeof toOptIn>;
+export type AdminSubscription = ReturnType<typeof toAdminSubscription>;
 
-/** Donor data for managers: the donation list, the newsletter opt-ins and their CSV exports. */
+/** Donor data for managers: donations, newsletter opt-ins, their CSV exports, and running monthly donations. */
 export class AdminService {
   constructor(private readonly repository: AdminRepository) {}
 
@@ -64,6 +73,18 @@ export class AdminService {
 
   withdrawOptIn(email: string): Promise<void> {
     return this.repository.withdrawOptIn(email);
+  }
+
+  async listSubscriptions({ page, pageSize, q }: Paging & { q?: string }): Promise<Page<AdminSubscription>> {
+    const total = await this.repository.countSubscriptions(q);
+    const rows = await readPage({ page, pageSize }, total, (slice) => this.repository.findSubscriptions(q, slice));
+    return { items: rows.map(toAdminSubscription), page, pageSize, total };
+  }
+
+  async cancelSubscription(id: string): Promise<void> {
+    if (!(await this.repository.cancelSubscription(id, new Date()))) {
+      throw notFoundError("There is no monthly donation with this id.");
+    }
   }
 }
 

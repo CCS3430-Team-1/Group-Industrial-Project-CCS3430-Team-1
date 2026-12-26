@@ -292,6 +292,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List running monthly donations
+         * @description Newest first. Monthly donations that were cancelled, or that stopped after
+         *     refused payments, are not listed.
+         */
+        get: operations["listSubscriptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/subscriptions/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop a monthly donation for a donor
+         * @description For donors who cannot use the cancel link in their e-mail. No further charges
+         *     are made; earlier payments are not changed. The donor gets no e-mail about it.
+         *     A monthly donation that has already stopped also gets 204, so repeating the
+         *     request is safe.
+         */
+        post: operations["cancelSubscriptionForDonor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/content": {
         parameters: {
             query?: never;
@@ -559,6 +603,31 @@ export interface components {
             /** Format: email */
             email: string;
         };
+        AdminSubscription: {
+            /** Format: uuid */
+            id: string;
+            fullName: string;
+            /** Format: email */
+            email: string;
+            /** @description Charged every month, in euro cents. */
+            amountCents: number;
+            /**
+             * Format: date-time
+             * @description When the first payment was confirmed.
+             */
+            startedAt: string;
+            /**
+             * Format: date
+             * @description Day of the next charge or retry (UTC).
+             */
+            nextChargeOn: string | null;
+        };
+        AdminSubscriptionPage: {
+            items: components["schemas"]["AdminSubscription"][];
+            page: number;
+            pageSize: number;
+            total: number;
+        };
         DonationPage: {
             items: components["schemas"]["AdminDonation"][];
             page: number;
@@ -753,6 +822,7 @@ export interface components {
     parameters: {
         Locale: components["schemas"]["Locale"];
         DonationRef: components["schemas"]["DonationRef"];
+        SubscriptionId: string;
         Page: number;
         PageSize: number;
         StatusFilter: components["schemas"]["DonationStatus"];
@@ -1132,6 +1202,58 @@ export interface operations {
             400: components["responses"]["ValidationError"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    listSubscriptions: {
+        parameters: {
+            query?: {
+                page?: components["parameters"]["Page"];
+                pageSize?: components["parameters"]["PageSize"];
+                /** @description Matches donor name or e-mail. */
+                q?: components["parameters"]["Search"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of running monthly donations. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSubscriptionPage"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    cancelSubscriptionForDonor: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["SubscriptionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The monthly donation is stopped. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     getAdminContent: {

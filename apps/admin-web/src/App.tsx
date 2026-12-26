@@ -7,6 +7,7 @@ import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { OptInsPage } from "./pages/OptInsPage";
 import { ReportsPage } from "./pages/ReportsPage";
+import { SubscriptionsPage } from "./pages/SubscriptionsPage";
 import { MANAGER_ONLY, paths, STAFF_ROLES } from "./routes";
 
 export const routes: RouteObject[] = [
@@ -28,6 +29,7 @@ export const routes: RouteObject[] = [
             element: <RequireRole allowedRoles={MANAGER_ONLY} />,
             children: [
               { path: paths.donations, element: <DonationsPage /> },
+              { path: paths.subscriptions, element: <SubscriptionsPage /> },
               { path: paths.optIns, element: <OptInsPage /> },
               { path: paths.content, element: <ContentPage /> },
             ],

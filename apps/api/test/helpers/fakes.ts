@@ -163,6 +163,9 @@ const emptyAdminRepository: AdminRepository = {
   countOptIns: async () => 0,
   findOptIns: async () => [],
   withdrawOptIn: async () => {},
+  countSubscriptions: async () => 0,
+  findSubscriptions: async () => [],
+  cancelSubscription: async () => false,
 };
 
 export class InMemoryContentRepository implements ContentRepository {

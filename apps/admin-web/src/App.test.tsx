@@ -6,6 +6,7 @@ import { AuthApiError, type AuthClient, type StaffUser } from "./api/auth";
 import { fetchContent } from "./api/content";
 import { fetchDonations } from "./api/donations";
 import { fetchOptIns } from "./api/optIns";
+import { fetchSubscriptions } from "./api/subscriptions";
 import { reportsApi } from "./api/reportsClient";
 import { routes } from "./App";
 import { AuthProvider } from "./auth/AuthContext";
@@ -25,6 +26,11 @@ vi.mock("./api/content", () => ({
 vi.mock("./api/optIns", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./api/optIns")>()),
   fetchOptIns: vi.fn(),
+}));
+
+vi.mock("./api/subscriptions", () => ({
+  fetchSubscriptions: vi.fn(),
+  stopSubscription: vi.fn(),
 }));
 
 vi.mock("./api/reportsClient", () => ({
@@ -60,6 +66,9 @@ beforeEach(() => {
     accountHolder: "WE LEAD",
   });
   vi.mocked(fetchOptIns)
+    .mockReset()
+    .mockResolvedValue({ items: [], page: 1, pageSize: 25, total: 0 });
+  vi.mocked(fetchSubscriptions)
     .mockReset()
     .mockResolvedValue({ items: [], page: 1, pageSize: 25, total: 0 });
   vi.mocked(reportsApi.getFigures)
@@ -114,6 +123,7 @@ describe("Admin login and auth API integration", () => {
   it.each([
     paths.home,
     paths.donations,
+    paths.subscriptions,
     paths.optIns,
     paths.content,
     paths.reports,
@@ -260,7 +270,7 @@ describe("Admin login and auth API integration", () => {
 });
 
 describe("Role-based route guards", () => {
-  it("gives MANAGER full navigation and access to donations, opt-ins, content, and reports", async () => {
+  it("gives MANAGER full navigation and access to every page", async () => {
     const user = userEvent.setup();
     const client = createMockAuthClient({
       getCurrentUser: vi
@@ -279,6 +289,9 @@ describe("Role-based route guards", () => {
       within(nav).getByRole("link", { name: "Donations" }),
     ).toBeInTheDocument();
     expect(
+      within(nav).getByRole("link", { name: "Monthly" }),
+    ).toBeInTheDocument();
+    expect(
       within(nav).getByRole("link", { name: "Opt-ins" }),
     ).toBeInTheDocument();
     expect(
@@ -289,6 +302,14 @@ describe("Role-based route guards", () => {
     ).toBeInTheDocument();
 
     expect(await screen.findByText("Maria K.")).toBeInTheDocument();
+
+    await user.click(within(nav).getByRole("link", { name: "Monthly" }));
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Monthly donations",
+      }),
+    ).toBeInTheDocument();
 
     await user.click(within(nav).getByRole("link", { name: "Opt-ins" }));
     expect(
@@ -325,6 +346,9 @@ describe("Role-based route guards", () => {
       within(nav).queryByRole("link", { name: "Donations" }),
     ).not.toBeInTheDocument();
     expect(
+      within(nav).queryByRole("link", { name: "Monthly" }),
+    ).not.toBeInTheDocument();
+    expect(
       within(nav).queryByRole("link", { name: "Opt-ins" }),
     ).not.toBeInTheDocument();
     expect(
@@ -332,7 +356,12 @@ describe("Role-based route guards", () => {
     ).not.toBeInTheDocument();
   });
 
-  it.each([paths.donations, paths.optIns, paths.content])(
+  it.each([
+    paths.donations,
+    paths.subscriptions,
+    paths.optIns,
+    paths.content,
+  ])(
     "blocks REPORTER from manager-only route %s with a 403 access-restricted view",
     async (managerOnlyPath) => {
       const user = userEvent.setup();
@@ -352,6 +381,7 @@ describe("Role-based route guards", () => {
       expect(screen.getByText("403 Forbidden")).toBeInTheDocument();
       expect(screen.queryByText("Maria K.")).not.toBeInTheDocument();
       expect(fetchDonations).not.toHaveBeenCalled();
+      expect(fetchSubscriptions).not.toHaveBeenCalled();
       expect(fetchOptIns).not.toHaveBeenCalled();
       expect(fetchContent).not.toHaveBeenCalled();
       expect(

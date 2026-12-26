@@ -32,10 +32,11 @@ All of them run in CI on every pull request.
 |---|---|
 | Signing in and out | A wrong password is refused. Visitors get the page they asked for after signing in. Pages are closed after signing out. |
 | Manager: donations | Search and filters find a new donation, and the CSV has only that one. |
+| Manager: monthly donations | Only running monthly donations are listed. A stopped one is gone from the list. |
 | Manager: opt-ins | Only people who ticked the box are listed. A removed person is gone from the list and the CSV. |
 | Manager: content | A changed text appears on the donation page. |
 | Reporter: reports | The totals grow with a new donation. The CSV has no names or e-mails. |
-| Reporter: access | Donations, opt-ins and content are refused, on the site and in the API. |
+| Reporter: access | Donations, monthly donations, opt-ins and content are refused, on the site and in the API. |
 
 ## What is replaced
 

@@ -22,6 +22,7 @@ export const paths = {
   home: "/",
   login: "/login",
   donations: "/donations",
+  subscriptions: "/monthly",
   optIns: "/opt-ins",
   content: "/content",
   reports: "/reports",
@@ -36,6 +37,7 @@ export interface AdminNavItem {
 /** Sidebar navigation items; filtered by the signed-in user's role. */
 export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
   { path: paths.donations, label: "Donations", allowedRoles: MANAGER_ONLY },
+  { path: paths.subscriptions, label: "Monthly", allowedRoles: MANAGER_ONLY },
   { path: paths.optIns, label: "Opt-ins", allowedRoles: MANAGER_ONLY },
   { path: paths.content, label: "Content", allowedRoles: MANAGER_ONLY },
   { path: paths.reports, label: "Reports", allowedRoles: STAFF_ROLES },
@@ -43,6 +45,7 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
 
 const ROUTE_ROLES: Readonly<Record<string, readonly Role[]>> = {
   [paths.donations]: MANAGER_ONLY,
+  [paths.subscriptions]: MANAGER_ONLY,
   [paths.optIns]: MANAGER_ONLY,
   [paths.content]: MANAGER_ONLY,
   [paths.reports]: STAFF_ROLES,

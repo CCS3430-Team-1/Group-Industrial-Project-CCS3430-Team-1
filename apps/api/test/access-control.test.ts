@@ -23,7 +23,7 @@ const operations = Object.entries(spec.paths).flatMap(([path, item]) =>
   METHODS.filter((method) => method in item).map((method) => ({
     name: `${method.toUpperCase()} ${path}`,
     method,
-    url: `/api/v1${path.replace("{ref}", "d_8fK2xQ9mLp3T")}`,
+    url: `/api/v1${path.replace("{ref}", "d_8fK2xQ9mLp3T").replace("{id}", "33333333-3333-4333-8333-333333333333")}`,
     operation: item[method] as Operation,
   })),
 );

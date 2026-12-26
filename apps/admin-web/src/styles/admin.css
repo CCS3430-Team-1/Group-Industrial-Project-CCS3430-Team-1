@@ -231,7 +231,8 @@
   min-width: 54rem;
 }
 
-.admin-opt-ins-table .wl-table {
+.admin-opt-ins-table .wl-table,
+.admin-subscriptions-table .wl-table {
   min-width: 40rem;
 }
 

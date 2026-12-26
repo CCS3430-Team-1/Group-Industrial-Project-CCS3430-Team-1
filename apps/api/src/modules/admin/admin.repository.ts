@@ -1,6 +1,7 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { escapeLike } from "../../db.js";
 import type { DonationStatus, DonationType } from "../donations/donation.types.js";
+import { cancelSubscriptionById } from "../subscriptions/cancel.js";
 import type { DonationFilters } from "./admin.schema.js";
 
 /** `AdminDonation` in the contract, with dates not yet turned into text. */
@@ -23,6 +24,16 @@ export interface OptInRow {
   optInAt: Date;
 }
 
+/** `AdminSubscription` in the contract, with dates not yet turned into text. */
+export interface SubscriptionRow {
+  id: string;
+  fullName: string;
+  email: string;
+  amountCents: number;
+  startedAt: Date;
+  nextChargeOn: Date | null;
+}
+
 export interface Slice {
   skip: number;
   take: number;
@@ -36,6 +47,11 @@ export interface AdminRepository {
   findOptIns(q?: string, slice?: Slice): Promise<OptInRow[]>;
   /** Withdraws the consent of the donor with this e-mail, in any case. Does nothing if there is none. */
   withdrawOptIn(email: string): Promise<void>;
+  /** Running monthly donations only. */
+  countSubscriptions(q?: string): Promise<number>;
+  findSubscriptions(q?: string, slice?: Slice): Promise<SubscriptionRow[]>;
+  /** Stops a monthly donation (idempotent). False if there is none with this id. */
+  cancelSubscription(id: string, now: Date): Promise<boolean>;
 }
 
 /** Donors whose name or e-mail contains `q`, in any case. */
@@ -76,6 +92,8 @@ const optInWhere = (q?: string): Prisma.DonorWhereInput => ({
   donations: { some: { status: "PAID" } },
   ...donorMatches(q),
 });
+
+const runningWhere = (q?: string): Prisma.SubscriptionWhereInput => ({ status: "active", donor: donorMatches(q) });
 
 export class PrismaAdminRepository implements AdminRepository {
   constructor(private readonly prisma: PrismaClient) {}
@@ -129,5 +147,29 @@ export class PrismaAdminRepository implements AdminRepository {
       UPDATE donors
       SET newsletter_opt_in = false, opt_in_at = NULL, consent_text_version = NULL, updated_at = now()
       WHERE lower(email) = lower(${email}) AND newsletter_opt_in`;
+  }
+
+  countSubscriptions(q?: string): Promise<number> {
+    return this.prisma.subscription.count({ where: runningWhere(q) });
+  }
+
+  async findSubscriptions(q?: string, slice?: Slice): Promise<SubscriptionRow[]> {
+    const rows = await this.prisma.subscription.findMany({
+      where: runningWhere(q),
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      select: {
+        id: true,
+        amountCents: true,
+        createdAt: true,
+        nextChargeOn: true,
+        donor: { select: { fullName: true, email: true } },
+      },
+      ...slice,
+    });
+    return rows.map(({ donor, createdAt, ...row }) => ({ ...row, ...donor, startedAt: createdAt }));
+  }
+
+  async cancelSubscription(id: string, now: Date): Promise<boolean> {
+    return (await cancelSubscriptionById(this.prisma, id, now)) !== null;
   }
 }

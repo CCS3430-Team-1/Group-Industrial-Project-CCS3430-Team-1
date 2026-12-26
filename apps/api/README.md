@@ -76,7 +76,7 @@ at once.
 - Tests check every response against `openapi/openapi.yaml`. Repository tests run on real
   PostgreSQL through PGlite (in process), so they need no Docker.
 
-## Admin: donations, opt-ins, CSV and content (T19)
+## Admin: donations, monthly donations, opt-ins, CSV and content (T19)
 
 Everything here is `MANAGER` only and sent with `Cache-Control: no-store`.
 
@@ -89,6 +89,10 @@ Everything here is `MANAGER` only and sent with `Cache-Control: no-store`.
 - `POST /api/v1/admin/opt-ins/withdraw` with `{ "email": "..." }` records a newsletter unsubscribe (#69). The donor leaves
   the list and the export and comes back only by ticking the box again. It answers `204` even if the address is not on the
   list, so it can be repeated. The e-mail is in the body and not in the address, to keep it out of server logs.
+- `GET /api/v1/admin/subscriptions` lists the running (`active`) monthly donations, newest first, with `q` and the same paging.
+- `POST /api/v1/admin/subscriptions/{id}/cancel` stops one for a donor who cannot use the cancel link (#87). It runs the same
+  update as the link, so it can be repeated and keeps the first cancellation time. An unknown id gets `404`. The log has the
+  subscription id and the staff user's id. The donor gets no e-mail.
 - `GET /api/v1/admin/donations/export` (same filters) and `GET /api/v1/admin/opt-ins/export` download every
   matching row as CSV. The files start with a UTF-8 byte order mark so that Excel shows Greek names.
   A text that starts with `=`, `+`, `-` or `@` gets a leading `'`, because donors type their own names
@@ -218,7 +222,8 @@ Use `1798` and `stub-<orderCode>-failed` for a failure.
 - **Cancellation.** `POST /api/v1/subscriptions/cancel` with `{ "token": "..." }` from the donor's cancel
   link sets the subscription `cancelled` (with `cancelled_at`) and stops further charges. Repeating it
   returns the first cancellation time; an unknown token gets `404`. The token is random (256 bits)
-  and only its SHA-256 hash is stored, so it exists only in the e-mail.
+  and only its SHA-256 hash is stored, so it exists only in the e-mail. Managers can
+  stop a monthly donation too, see [Admin](#admin-donations-monthly-donations-opt-ins-csv-and-content-t19).
 - `RENEWALS_ENABLED=false` turns the job off (for example in a second API container). Dates are UTC.
 
 `PaymentEventService` and `SubscriptionService` take a `PaidListener` (see `src/index.ts`), called
