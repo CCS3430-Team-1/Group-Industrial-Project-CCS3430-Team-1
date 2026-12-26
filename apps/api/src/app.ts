@@ -17,6 +17,8 @@ import type { DonationService } from "./modules/donations/donation.service.js";
 import { healthRoutes } from "./modules/health/health.routes.js";
 import type { PaymentEventService } from "./modules/payments/payment-events.service.js";
 import { paymentRoutes } from "./modules/payments/payment.routes.js";
+import { reportRoutes } from "./modules/reports/reports.routes.js";
+import type { ReportService } from "./modules/reports/reports.service.js";
 import { subscriptionRoutes } from "./modules/subscriptions/subscription.routes.js";
 import type { SubscriptionService } from "./modules/subscriptions/subscription.service.js";
 
@@ -33,6 +35,8 @@ export interface AppDeps {
   content: ContentService;
   /** Donation list, newsletter opt-ins and CSV exports for managers. */
   admin: AdminService;
+  /** Totals, monthly trend and split for managers and reporters. */
+  reports: ReportService;
   isDatabaseUp: () => Promise<boolean>;
   /** Overrides the default login rate limits (used by tests). */
   loginRateLimit?: LoginRateLimitOptions;
@@ -79,12 +83,13 @@ export function createApp(deps: AppDeps) {
   router.use("/admin", requireRole(MANAGER_ONLY));
   router.use("/reports", requireRole(STAFF_ROLES));
 
-  // Donor data must not stay in a browser or proxy cache.
-  router.use("/admin", (_req, res, next) => {
+  // Donor data and figures must not stay in a browser or proxy cache.
+  router.use(["/admin", "/reports"], (_req, res, next) => {
     res.set("Cache-Control", "no-store");
     next();
   });
   router.use("/admin", adminRoutes(deps.admin), adminContentRoutes(deps.content));
+  router.use("/reports", reportRoutes(deps.reports));
 
   app.use(API_BASE_PATH, router);
   app.use(notFound);

@@ -72,8 +72,8 @@ describe("area guards in the app", () => {
     ["/api/v1/admin/donations", "manager", 200],
     ["/api/v1/admin/opt-ins/export", "reporter", 403],
     ["/api/v1/reports/totals", undefined, 401],
-    ["/api/v1/reports/totals", "reporter", 404],
-    ["/api/v1/reports/totals", "manager", 404],
+    ["/api/v1/reports/totals", "reporter", 200],
+    ["/api/v1/reports/totals", "manager", 200],
   ] as const)("GET %s as %s → %i", async (path, who, status) => {
     let req = request(app()).get(path);
     if (who === "manager") req = req.set("Cookie", managerCookie);
