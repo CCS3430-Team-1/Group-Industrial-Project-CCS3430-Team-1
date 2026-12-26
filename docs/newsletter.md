@@ -4,7 +4,7 @@ Donors can tick *"Keep me updated about WE LEAD's news and programs."* on the do
 
 ## Before each newsletter
 
-1. **Export.** Log in to the admin area as a manager. Then open `/api/v1/admin/opt-ins/export` on the same address in the browser. The file `opt-ins-<date>.csv` is downloaded. The **Opt-ins** page gets a button for this in T21 (#32).
+1. **Export.** Log in to the admin area as a manager, open **Opt-ins** and choose **Export CSV**. The file `opt-ins-<date>.csv` is downloaded. It always has the full list, also when you have searched on the page.
 2. **Import** the whole file into the newsletter service, as an update of the existing list:
    - match people by `email`, so nobody is added twice;
    - map `fullName` to the name field and `optInAt` to a date field;
