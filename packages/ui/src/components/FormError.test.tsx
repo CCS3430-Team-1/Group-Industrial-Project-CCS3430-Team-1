@@ -42,4 +42,28 @@ describe("Form error display", () => {
     await user.click(screen.getByRole("button", { name: "Close errors" }));
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
+
+  it("announces a field error under the id the field points to", () => {
+    render(<FieldError id="name-error" message="Enter your full name." />);
+    const error = screen.getByRole("alert");
+    expect(error).toHaveAttribute("id", "name-error");
+    expect(error).toHaveTextContent("Enter your full name.");
+  });
+
+  it("leaves out blank errors", () => {
+    const { container, rerender } = render(<FormErrorSummary title="Check" message=" " errors={["", "  "]} />);
+    expect(container).toBeEmptyDOMElement();
+
+    rerender(<FormErrorSummary title="Check" errors={["", "Choose an amount."]} />);
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+  });
+
+  it("can be focused by script and has no dismiss button unless asked", () => {
+    render(<FormErrorSummary message="Something went wrong." />);
+    const alert = screen.getByRole("alert");
+    alert.focus();
+    expect(alert).toHaveFocus();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.queryByRole("list")).not.toBeInTheDocument();
+  });
 });
