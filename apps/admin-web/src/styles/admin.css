@@ -436,3 +436,37 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.admin-dialog {
+  width: min(24rem, calc(100vw - 2rem));
+  margin: auto;
+  padding: var(--wl-space-5);
+  border: 1px solid var(--wl-color-border);
+  border-radius: var(--wl-radius-lg);
+  background-color: var(--wl-color-surface);
+  box-shadow: var(--wl-shadow-md);
+  color: var(--wl-color-text);
+}
+
+.admin-dialog::backdrop {
+  background-color: rgba(20, 55, 39, 0.45);
+}
+
+.admin-dialog__title {
+  margin: 0;
+  font-size: var(--wl-text-lg);
+  line-height: var(--wl-leading-tight);
+  color: var(--wl-color-primary);
+}
+
+.admin-dialog__text {
+  font-size: var(--wl-text-sm);
+}
+
+.admin-dialog__text p {
+  margin: 0;
+}
+
+.admin-dialog__text p + p {
+  margin-top: var(--wl-space-2);
+}
