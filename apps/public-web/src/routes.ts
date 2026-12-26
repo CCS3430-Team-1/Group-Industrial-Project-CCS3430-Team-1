@@ -10,6 +10,7 @@ export const paths = {
   cancelled: "/donation/cancelled",
   /** The cancel link in the first e-mail of a monthly donation (the API's CANCEL_PAGE_URL). */
   cancelMonthly: "/donation/cancel",
+  privacy: "/privacy",
 } as const;
 
 export const WELEAD_SITE_URL = "https://joinwelead.org";

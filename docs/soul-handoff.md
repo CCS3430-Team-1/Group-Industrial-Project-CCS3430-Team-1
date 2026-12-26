@@ -15,7 +15,8 @@
 
 - [ ] The donation page is at its permanent HTTPS address. The course demo (#36) runs in payment test mode and must not be linked.
 - [ ] Every item under "Before the site is public" in the [security checklist](security.md#before-the-site-is-public) is done.
-- [ ] The donation form links to a privacy notice (#68), and WE LEAD's adviser has confirmed the [privacy note](privacy.md).
+- [x] The donation form links to a privacy notice (#68).
+- [ ] WE LEAD's adviser has confirmed the [privacy note](privacy.md) and the privacy notice on the site (`/privacy`).
 - [ ] The Greek translation is complete (#37). Until then the Greek link opens the page in English.
 - [x] Monthly donors can cancel from the link in their confirmation e-mail (#65).
 - [ ] The address, date and contact in the message are filled in.

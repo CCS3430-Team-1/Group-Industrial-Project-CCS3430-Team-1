@@ -1,8 +1,8 @@
 import { FooterBar, HeaderBar, PageLayout } from "@welead/ui";
 import { useTranslation } from "react-i18next";
-import { Outlet, ScrollRestoration } from "react-router";
+import { Link, Outlet, ScrollRestoration } from "react-router";
 import logo from "../assets/welead-logo.png";
-import { WELEAD_SITE_URL } from "../routes";
+import { WELEAD_SITE_URL, paths } from "../routes";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 
 /** Page frame shared by every public page: header, green main area, yellow footer band. */
@@ -39,7 +39,9 @@ export function Layout() {
             className="site-footer"
             left={t("layout.footerTagline")}
             right={t("layout.copyright", { year: new Date().getFullYear() })}
-          />
+          >
+            <Link className="site-footer__link" to={paths.privacy}>{t("layout.privacy")}</Link>
+          </FooterBar>
         }
       >
         <Outlet />

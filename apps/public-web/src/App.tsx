@@ -4,6 +4,7 @@ import { CancelMonthlyPage } from "./pages/CancelMonthlyPage";
 import { DonationPage } from "./pages/DonationPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { PaymentReturnPage } from "./pages/PaymentReturnPage";
+import { PrivacyPage } from "./pages/PrivacyPage";
 import { ResultPage } from "./pages/ResultPage";
 import { paths } from "./routes";
 
@@ -21,6 +22,7 @@ export const routes: RouteObject[] = [
       { path: paths.failed, element: <ResultPage variant="failed" /> },
       { path: paths.cancelled, element: <ResultPage variant="cancelled" /> },
       { path: paths.cancelMonthly, element: <CancelMonthlyPage /> },
+      { path: paths.privacy, element: <PrivacyPage /> },
       { path: "*", element: <NotFoundPage /> },
     ],
   },

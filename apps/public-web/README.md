@@ -33,6 +33,7 @@ All paths are in `src/routes.ts`.
 | `/donation/result` | Where the API's `stub` provider sends the browser (`STUB_CHECKOUT_URL`); handled as a success return |
 | `/donation/thank-you`, `/donation/failed`, `/donation/cancelled` | Result pages, with `?ref=<donation ref>` (T17, #28) |
 | `/donation/cancel` | Stops a monthly donation, with `?token=<token>` from the donor's first confirmation e-mail (#65) |
+| `/privacy` | Privacy notice, linked from the donation form and the footer (#68) |
 | anything else | Not found |
 
 ## Checkout hand-off and result pages (T17, #28)
@@ -84,6 +85,12 @@ domain, and pay with one of Viva's demo cards.
   a provider outage (502) or no connection gets its own message, and nothing is charged.
 - **Bank transfer**: "Prefer a bank transfer? (IBAN)" opens the IBAN, the account holder, a copy button and
   WE LEAD's note to e-mail the transfer details to hello@joinwelead.org.
+
+## Privacy notice
+
+`/privacy` tells donors what happens with their data (#68). It says the same as [`docs/privacy.md`](../../docs/privacy.md)
+in plain words. If a rule changes there, change the texts under `privacy` in the translations and `LAST_UPDATED` in
+`src/pages/PrivacyPage.tsx` too.
 
 ## Translations
 

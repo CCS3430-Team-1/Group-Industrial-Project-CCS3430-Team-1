@@ -7,7 +7,8 @@
     "logoAlt": "WE LEAD – back to joinwelead.org",
     "siteLink": "Back to joinwelead.org",
     "footerTagline": "Helping women enter, grow and lead in tech and innovation in Greece.",
-    "copyright": "© {{year}} WE LEAD"
+    "copyright": "© {{year}} WE LEAD",
+    "privacy": "Privacy notice"
   },
   "language": {
     "label": "Language",
@@ -57,6 +58,8 @@
         "hint": "We’ll send your confirmation here."
       },
       "newsletter": "Keep me updated about WE LEAD’s news and programs.",
+      "privacyNote": "We use your name and email to handle your donation.",
+      "privacyLink": "Privacy notice (opens in a new tab)",
       "submit": "Donate",
       "submitAmount": "Donate {{amount}}",
       "submitMonthly": "Donate {{amount}} a month",
@@ -163,6 +166,68 @@
       "action": "Email WE LEAD"
     },
     "error": "We couldn’t confirm that your monthly donation has stopped. Check your internet connection and try again. If the problem continues, write to us at {{email}}."
+  },
+  "privacy": {
+    "metaTitle": "Privacy notice | WE LEAD",
+    "title": "Privacy notice",
+    "updated": "Last updated: {{date}}",
+    "intro": "This page explains what we store about you when you donate on this site, why we store it, and what you can ask us to do.",
+    "contact": {
+      "title": "Who is responsible",
+      "text": "WE LEAD decides how your data is used. For anything on this page, write to us:"
+    },
+    "data": {
+      "title": "What we store and why",
+      "details": {
+        "label": "Your name and email address",
+        "text": "To handle your donation, send you a confirmation and keep a record of it."
+      },
+      "donations": {
+        "label": "Your donations",
+        "text": "The amount, dates, type, status and payment references. We need them to handle your donation, to charge a monthly donation, and for the accounts that Greek law requires us to keep."
+      },
+      "newsletter": {
+        "label": "Your newsletter choice",
+        "text": "If you tick the box, we store when you did it and which wording you agreed to. We send you the newsletter only with your consent."
+      },
+      "required": "You can’t donate online without a name and an email address. The newsletter is your choice, and your donation doesn’t depend on it.",
+      "card": "We never see or store your card details. You enter them on the page of Viva, our payment provider.",
+      "cookies": "This site sets no tracking cookies. If you choose a language, your browser remembers it."
+    },
+    "access": {
+      "title": "Who sees it",
+      "team": "The WE LEAD staff who manage donations. Staff who only read reports see totals, without names or email addresses.",
+      "viva": "Viva gets your name, your email address and the amount when you donate online. It handles your payment under its own privacy notice.",
+      "services": "The services that run this site and send our emails process the data for us. The newsletter service gets your name and email address only if you ask for the newsletter.",
+      "public": "We don’t publish a list of donors."
+    },
+    "retention": {
+      "title": "How long we keep it",
+      "unpaid": {
+        "label": "If you didn’t complete a payment",
+        "text": "90 days after your last attempt. Then we delete your details."
+      },
+      "paid": {
+        "label": "If you donated",
+        "text": "5 years after the end of the year of your last payment, because of Greek accounting rules. Then we remove your name and email address, and keep only amounts and dates."
+      },
+      "newsletter": {
+        "label": "If you get the newsletter",
+        "text": "Your name and email address until you unsubscribe, or for the 5 years above if that is longer."
+      }
+    },
+    "rights": {
+      "title": "What you can ask for",
+      "copy": "A copy of the data we have about you.",
+      "correction": "A correction, if something is wrong.",
+      "deletion": "Deletion. We then keep only what the accounting rules require, until the 5 years are over.",
+      "newsletter": "To leave the newsletter. You can also use the unsubscribe link in the newsletter.",
+      "limit": "To stop or limit a certain use of your data.",
+      "how": "Write to {{email}} from the address you donated with. We’ll answer within one month.",
+      "monthly": "To stop a monthly donation, use the link in your first confirmation email.",
+      "complaint": "If you’re not happy with our answer, you can complain to the data protection authority of Greece:",
+      "authority": "Hellenic Data Protection Authority"
+    }
   },
   "notFound": {
     "title": "Page not found",
