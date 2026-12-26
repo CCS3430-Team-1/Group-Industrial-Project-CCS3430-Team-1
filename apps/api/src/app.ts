@@ -5,10 +5,12 @@ import { errorHandler, notFound } from "./http/errors.js";
 import { keepRawBody } from "./http/raw-body.js";
 import { createLoginRateLimit, type LoginRateLimitOptions } from "./middleware/login-rate-limit.js";
 import { createRequireRole } from "./middleware/require-role.js";
+import { adminRoutes } from "./modules/admin/admin.routes.js";
+import type { AdminService } from "./modules/admin/admin.service.js";
 import { MANAGER_ONLY, STAFF_ROLES } from "./modules/auth/roles.js";
 import { authRoutes } from "./modules/auth/routes.js";
 import type { UserStore } from "./modules/auth/user-store.js";
-import { contentRoutes } from "./modules/content/content.routes.js";
+import { adminContentRoutes, contentRoutes } from "./modules/content/content.routes.js";
 import type { ContentService } from "./modules/content/content.service.js";
 import { donationRoutes } from "./modules/donations/donation.routes.js";
 import type { DonationService } from "./modules/donations/donation.service.js";
@@ -29,6 +31,8 @@ export interface AppDeps {
   /** Monthly donations: cancellation (the renewal job runs from index.ts). */
   subscriptions: SubscriptionService;
   content: ContentService;
+  /** Donation list, newsletter opt-ins and CSV exports for managers. */
+  admin: AdminService;
   isDatabaseUp: () => Promise<boolean>;
   /** Overrides the default login rate limits (used by tests). */
   loginRateLimit?: LoginRateLimitOptions;
@@ -70,10 +74,17 @@ export function createApp(deps: AppDeps) {
 
   // Role checks for whole areas, as in openapi.yaml (x-roles). Everything under
   // /admin is MANAGER only, everything under /reports is MANAGER or REPORTER.
-  // Mount admin and report routers after these lines, e.g.
-  // router.use("/admin", adminRoutes(...)), and they are protected without extra code.
+  // Mount admin and report routers after these lines and they are protected
+  // without extra code.
   router.use("/admin", requireRole(MANAGER_ONLY));
   router.use("/reports", requireRole(STAFF_ROLES));
+
+  // Donor data must not stay in a browser or proxy cache.
+  router.use("/admin", (_req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    next();
+  });
+  router.use("/admin", adminRoutes(deps.admin), adminContentRoutes(deps.content));
 
   app.use(API_BASE_PATH, router);
   app.use(notFound);

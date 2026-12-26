@@ -32,6 +32,7 @@ All paths are in `src/routes.ts`.
 | `/donation/success`, `/donation/failure` | Viva's success and failure URLs. Set these on the Viva payment source (T17, #28) |
 | `/donation/result` | Where the API's `stub` provider sends the browser (`STUB_CHECKOUT_URL`); handled as a success return |
 | `/donation/thank-you`, `/donation/failed`, `/donation/cancelled` | Result pages, with `?ref=<donation ref>` (T17, #28) |
+| `/donation/cancel` | Stops a monthly donation, with `?token=<token>` from the donor's first confirmation e-mail (#65) |
 | anything else | Not found |
 
 ## Checkout hand-off and result pages (T17, #28)
@@ -53,6 +54,12 @@ fetch it again by `ref`, and if `ref` belongs to another outcome they move to th
 - **Failed / cancelled:** "Try payment again" / "Return to donation form" open the form with the same
   amount and frequency, and the IBAN card offers a bank transfer instead. Failed also points to
   hello@joinwelead.org.
+
+**Stopping a monthly donation** (`/donation/cancel?token=…`, #65): the API's `CANCEL_PAGE_URL` points here. The
+page asks first and calls `POST /subscriptions/cancel` only when the donor presses the button, because mail
+scanners open links. Then it shows the day it stopped; using the link again shows the same day. A link with a
+missing or unknown token points back to the e-mail and to hello@joinwelead.org, and after a server error or
+without a connection the donor can press the button again.
 
 **Trying it locally** with the API's stub provider (`PAYMENT_PROVIDER=stub`): donate on `/donation`,
 and the stub sends you straight back to `/donation/result?ref=…&s=<orderCode>`. Mark it paid with the

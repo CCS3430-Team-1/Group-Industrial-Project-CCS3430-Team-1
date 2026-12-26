@@ -1,5 +1,7 @@
 import { createApp } from "../../src/app.js";
-import type { ContentBlockRow, ContentRepository } from "../../src/modules/content/content.service.js";
+import type { AdminRepository } from "../../src/modules/admin/admin.repository.js";
+import { AdminService } from "../../src/modules/admin/admin.service.js";
+import type { ContentBlockRow, ContentBlockUpdate, ContentRepository } from "../../src/modules/content/content.service.js";
 import { ContentService } from "../../src/modules/content/content.service.js";
 import { DonationService } from "../../src/modules/donations/donation.service.js";
 import type {
@@ -153,11 +155,27 @@ const unusedPaymentRepository = new Proxy({} as PaymentRepository, {
   },
 });
 
+/** No donations and no opt-ins; the real queries are tested in admin.test.ts. */
+const emptyAdminRepository: AdminRepository = {
+  countDonations: async () => 0,
+  findDonations: async () => [],
+  countOptIns: async () => 0,
+  findOptIns: async () => [],
+};
+
 export class InMemoryContentRepository implements ContentRepository {
   constructor(public rows: ContentBlockRow[] = []) {}
 
   async findByLocales(locales: readonly string[]): Promise<ContentBlockRow[]> {
     return this.rows.filter((r) => locales.includes(r.locale));
+  }
+
+  async save(locale: string, blocks: readonly ContentBlockUpdate[]): Promise<void> {
+    const keys = blocks.map((b) => b.key);
+    this.rows = [
+      ...this.rows.filter((r) => r.locale !== locale || !keys.includes(r.key)),
+      ...blocks.map((b) => ({ ...b, locale, updatedAt: new Date() })),
+    ];
   }
 }
 
@@ -205,6 +223,7 @@ export function publicTestDeps(options: { contentRows?: ContentBlockRow[]; datab
       paymentEvents: new PaymentEventService(unusedPaymentRepository, provider),
       subscriptions: new SubscriptionService(unusedPaymentRepository, provider),
       content: new ContentService(contentRepo),
+      admin: new AdminService(emptyAdminRepository),
       isDatabaseUp: async () => options.databaseUp ?? true,
     },
     donationRepo,

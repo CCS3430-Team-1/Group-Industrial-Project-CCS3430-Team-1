@@ -1,6 +1,8 @@
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app.js";
+import { PrismaAdminRepository } from "../src/modules/admin/admin.repository.js";
+import { AdminService } from "../src/modules/admin/admin.service.js";
 import { ContentService } from "../src/modules/content/content.service.js";
 import { PrismaDonationRepository } from "../src/modules/donations/donation.repository.js";
 import { DonationService } from "../src/modules/donations/donation.service.js";
@@ -57,6 +59,7 @@ function setup() {
     paymentEvents: new PaymentEventService(repo, provider, listener, () => clock.now),
     subscriptions,
     content: new ContentService(new InMemoryContentRepository()),
+    admin: new AdminService(new PrismaAdminRepository(db.prisma)),
     isDatabaseUp: async () => true,
   });
 

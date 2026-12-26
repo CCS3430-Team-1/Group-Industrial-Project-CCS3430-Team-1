@@ -114,6 +114,12 @@ describe("SubscriptionCancel matches the contract", () => {
 
 describe("implemented endpoints are in the contract", () => {
   const implemented: [path: string, method: string, statuses: string[]][] = [
+    ["/admin/content", "get", ["200", "401", "403"]],
+    ["/admin/content", "put", ["200", "400", "401", "403"]],
+    ["/admin/donations", "get", ["200", "400", "401", "403"]],
+    ["/admin/donations/export", "get", ["200", "401", "403"]],
+    ["/admin/opt-ins", "get", ["200", "401", "403"]],
+    ["/admin/opt-ins/export", "get", ["200", "401", "403"]],
     ["/content", "get", ["200", "400", "500"]],
     ["/donations", "post", ["201", "400", "502"]],
     ["/donations/{ref}/status", "get", ["200", "404"]],
