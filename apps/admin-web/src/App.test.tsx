@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthApiError, type AuthClient, type StaffUser } from "./api/auth";
 import { fetchDonations } from "./api/donations";
+import { fetchOptIns } from "./api/optIns";
 import { routes } from "./App";
 import { AuthProvider } from "./auth/AuthContext";
 import { paths } from "./routes";
@@ -12,6 +13,11 @@ import type { DonationList } from "./types";
 vi.mock("./api/donations", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./api/donations")>()),
   fetchDonations: vi.fn(),
+}));
+
+vi.mock("./api/optIns", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./api/optIns")>()),
+  fetchOptIns: vi.fn(),
 }));
 
 const DONATION_LIST: DonationList = {
@@ -35,6 +41,9 @@ const DONATION_LIST: DonationList = {
 
 beforeEach(() => {
   vi.mocked(fetchDonations).mockReset().mockResolvedValue(DONATION_LIST);
+  vi.mocked(fetchOptIns)
+    .mockReset()
+    .mockResolvedValue({ items: [], page: 1, pageSize: 25, total: 0 });
 });
 
 const MANAGER_USER: StaffUser = {
@@ -315,6 +324,7 @@ describe("Role-based route guards", () => {
       expect(screen.getByText("403 Forbidden")).toBeInTheDocument();
       expect(screen.queryByText("Maria K.")).not.toBeInTheDocument();
       expect(fetchDonations).not.toHaveBeenCalled();
+      expect(fetchOptIns).not.toHaveBeenCalled();
       expect(
         screen.queryByRole("heading", { level: 1, name: "Donations" }),
       ).not.toBeInTheDocument();

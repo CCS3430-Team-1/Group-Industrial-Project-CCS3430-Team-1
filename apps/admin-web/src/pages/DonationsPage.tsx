@@ -1,32 +1,24 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  Button,
   Card,
-  FormErrorSummary,
   Stack,
   StatusBadge,
-  Table,
   type StatusTone,
   type TableColumn,
 } from "@welead/ui";
-import {
-  DonationApiError,
-  fetchDonations,
-  getDonationsExportPath,
-} from "../api/donations";
-import { useAuth } from "../auth/AuthContext";
+import { fetchDonations, getDonationsExportPath } from "../api/donations";
 import { CsvDownloadButton } from "../components/CsvDownloadButton";
 import { DonationFilters } from "../components/DonationFilters";
-import { DonationPagination } from "../components/DonationPagination";
+import { ListTable } from "../components/ListTable";
 import { formatDate, formatEuros } from "../format";
 import type {
   Donation,
   DonationFilterValues,
-  DonationList,
   DonationQuery,
   DonationStatus,
   DonationType,
 } from "../types";
+import { useList } from "../useList";
 
 const FILTER_DELAY_MS = 300;
 
@@ -95,12 +87,6 @@ const DONATION_COLUMNS: TableColumn<Donation>[] = [
   },
 ];
 
-interface DonationResult {
-  query: DonationQuery;
-  donations?: DonationList;
-  errorMessage?: string;
-}
-
 function getDateError({
   fromDate,
   toDate,
@@ -114,45 +100,12 @@ function getDateError({
   return null;
 }
 
-function getErrorMessage(error: unknown): string {
-  const status = error instanceof DonationApiError ? error.status : undefined;
-  if (status === 0) {
-    return "Can't reach the server. Check your connection and try again.";
-  }
-  if (status === 403) {
-    return "Your account doesn't have access to donations.";
-  }
-  return "Something went wrong. Please try again.";
-}
-
 export function DonationsPage() {
-  const { refreshSession } = useAuth();
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [dateError, setDateError] = useState<string | null>(null);
   const [query, setQuery] = useState(INITIAL_QUERY);
-  const [result, setResult] = useState<DonationResult | null>(null);
   const filterTimer = useRef<number | undefined>(undefined);
-
-  const isLoading = result?.query !== query;
-  const donations = result?.donations;
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetchDonations(query, controller.signal)
-      .then((nextDonations) => {
-        if (controller.signal.aborted) return;
-        setResult({ query, donations: nextDonations });
-      })
-      .catch((error: unknown) => {
-        if (controller.signal.aborted) return;
-        if (error instanceof DonationApiError && error.status === 401) {
-          void refreshSession();
-          return;
-        }
-        setResult({ query, errorMessage: getErrorMessage(error) });
-      });
-    return () => controller.abort();
-  }, [query, refreshSession]);
+  const donations = useList(query, fetchDonations);
 
   useEffect(() => () => window.clearTimeout(filterTimer.current), []);
 
@@ -178,8 +131,6 @@ export function DonationsPage() {
     );
   };
 
-  const handleRetry = () => setQuery((current) => ({ ...current }));
-
   return (
     <Stack gap="md">
       <Stack direction="horizontal" align="center" justify="between" wrap>
@@ -199,7 +150,7 @@ export function DonationsPage() {
           <CsvDownloadButton
             path={getDonationsExportPath(query)}
             name="donations"
-            disabled={donations?.total === 0}
+            disabled={donations.list?.total === 0}
           />
         }
       >
@@ -210,57 +161,19 @@ export function DonationsPage() {
             onFilterChange={handleFilterChange}
           />
 
-          {result?.errorMessage ? (
-            <Stack gap="md" align="start">
-              <FormErrorSummary
-                title="Unable to load donations"
-                message={result.errorMessage}
-              />
-              <Button
-                variant="secondary"
-                size="sm"
-                loading={isLoading}
-                onClick={handleRetry}
-              >
-                Try again
-              </Button>
-            </Stack>
-          ) : (
-            <div
-              className={
-                isLoading && donations
-                  ? "admin-donations-list admin-donations-list--loading"
-                  : "admin-donations-list"
-              }
-              aria-busy={isLoading}
-            >
-              <Table
-                caption="Donation records"
-                hideCaption
-                columns={DONATION_COLUMNS}
-                data={donations?.items ?? []}
-                rowKey={(row) => row.ref}
-                loading={!donations}
-                loadingMessage="Loading donations..."
-                emptyMessage="No matching donations."
-                striped
-                className="admin-donations-table"
-              />
-              {donations && (
-                <DonationPagination
-                  page={donations.page}
-                  pageSize={donations.pageSize}
-                  total={donations.total}
-                  onPageChange={(page) =>
-                    setQuery((current) => ({ ...current, page }))
-                  }
-                  onPageSizeChange={(pageSize) =>
-                    setQuery((current) => ({ ...current, pageSize, page: 1 }))
-                  }
-                />
-              )}
-            </div>
-          )}
+          <ListTable
+            name="donations"
+            caption="Donation records"
+            columns={DONATION_COLUMNS}
+            state={donations}
+            rowKey={(row) => row.ref}
+            onPageChange={(page) =>
+              setQuery((current) => ({ ...current, page }))
+            }
+            onPageSizeChange={(pageSize) =>
+              setQuery((current) => ({ ...current, pageSize, page: 1 }))
+            }
+          />
         </Stack>
       </Card>
     </Stack>

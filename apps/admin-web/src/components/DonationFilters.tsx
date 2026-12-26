@@ -1,7 +1,6 @@
 import { FieldError } from "@welead/ui";
 import type { DonationFilterValues } from "../types";
-
-const MAX_SEARCH_LENGTH = 100;
+import { SearchField } from "./SearchField";
 
 interface DonationFiltersProps {
   filters: DonationFilterValues;
@@ -19,25 +18,11 @@ export function DonationFilters({
   return (
     <div>
       <div className="admin-donation-filters">
-        <div className="admin-donation-filter">
-          <label htmlFor="donation-search">Search</label>
-          <div className="admin-donation-filter__search">
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-              <circle cx="11" cy="11" r="7" />
-              <path d="m16 16 4 4" />
-            </svg>
-            <input
-              id="donation-search"
-              type="search"
-              placeholder="Donor name or email"
-              maxLength={MAX_SEARCH_LENGTH}
-              value={filters.search}
-              onChange={(event) =>
-                onFilterChange({ search: event.target.value })
-              }
-            />
-          </div>
-        </div>
+        <SearchField
+          id="donation-search"
+          value={filters.search}
+          onChange={(search) => onFilterChange({ search })}
+        />
 
         <div className="admin-donation-filter">
           <label htmlFor="donation-status">Status</label>

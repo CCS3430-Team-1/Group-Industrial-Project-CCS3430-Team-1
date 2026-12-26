@@ -3,14 +3,7 @@ import type {
   DonationList,
   DonationQuery,
 } from "../types";
-import { getApiUrl } from "./url";
-
-export class DonationApiError extends Error {
-  constructor(readonly status: number) {
-    super(`Donation request failed with status ${status}`);
-    this.name = "DonationApiError";
-  }
-}
+import { fetchList } from "./list";
 
 function getFilterParams(filters: DonationFilterValues): URLSearchParams {
   const params = new URLSearchParams();
@@ -34,25 +27,9 @@ export function getDonationsExportPath(filters: DonationFilterValues): string {
   return `/admin/donations/export${params ? `?${params}` : ""}`;
 }
 
-export async function fetchDonations(
+export function fetchDonations(
   query: DonationQuery,
   signal?: AbortSignal,
 ): Promise<DonationList> {
-  let response: Response;
-  try {
-    response = await fetch(getApiUrl(getDonationsPath(query)), {
-      method: "GET",
-      credentials: "include",
-      headers: { Accept: "application/json" },
-      signal,
-    });
-  } catch {
-    throw new DonationApiError(0);
-  }
-
-  if (!response.ok) {
-    throw new DonationApiError(response.status);
-  }
-
-  return (await response.json()) as DonationList;
+  return fetchList<DonationList>(getDonationsPath(query), signal);
 }

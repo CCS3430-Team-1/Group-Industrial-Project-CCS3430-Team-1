@@ -4,6 +4,10 @@ export type Donation = components["schemas"]["AdminDonation"];
 
 export type DonationList = components["schemas"]["DonationPage"];
 
+export type OptIn = components["schemas"]["OptIn"];
+
+export type OptInList = components["schemas"]["OptInPage"];
+
 export type DonationStatus = components["schemas"]["DonationStatus"];
 
 export type DonationType = components["schemas"]["DonationType"];
@@ -17,6 +21,12 @@ export interface DonationFilterValues {
 }
 
 export interface DonationQuery extends DonationFilterValues {
+  page: number;
+  pageSize: number;
+}
+
+export interface OptInQuery {
+  search: string;
   page: number;
   pageSize: number;
 }
