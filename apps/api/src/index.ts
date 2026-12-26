@@ -8,6 +8,8 @@ import { PrismaContentRepository } from "./modules/content/content.repository.js
 import { ContentService } from "./modules/content/content.service.js";
 import { PrismaDonationRepository } from "./modules/donations/donation.repository.js";
 import { DonationService } from "./modules/donations/donation.service.js";
+import { DonorCleanup } from "./modules/donors/donor-cleanup.js";
+import { startDonorCleanupScheduler } from "./jobs/donor-cleanup-scheduler.js";
 import { startRenewalScheduler } from "./jobs/renewal-scheduler.js";
 import { describeEmailConfig } from "./modules/emails/email-config.js";
 import { createSmtpMailer } from "./modules/emails/mailer.js";
@@ -49,6 +51,9 @@ const subscriptions = new SubscriptionService(paymentRepository, payments, onPai
 const renewals = config.renewalsEnabled ? startRenewalScheduler(subscriptions) : null;
 if (!renewals) console.warn("Renewals: off (RENEWALS_ENABLED=false), monthly donations will not be charged.");
 
+const donorCleanup = config.donorCleanupEnabled ? startDonorCleanupScheduler(new DonorCleanup(prisma)) : null;
+if (!donorCleanup) console.warn("Donor clean-up: off (DONOR_CLEANUP_ENABLED=false), old donor data will not be removed.");
+
 const app = createApp({
   config,
   users: createPrismaUserStore(prisma),
@@ -68,6 +73,7 @@ const server = app.listen(config.port, () => {
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.once(signal, () => {
     renewals?.stop();
+    donorCleanup?.stop();
     server.close(() => {
       void prisma.$disconnect().finally(() => process.exit(0));
     });

@@ -11,6 +11,7 @@ export const testConfig: AppConfig = {
   production: false,
   payments: { provider: "stub", stubCheckoutUrl: "http://localhost:5173/donation/result" },
   renewalsEnabled: false,
+  donorCleanupEnabled: false,
   email: {
     smtp: { host: "localhost", port: 1025, secure: false, user: null, password: null },
     from: "WE LEAD <donations@welead.test>",

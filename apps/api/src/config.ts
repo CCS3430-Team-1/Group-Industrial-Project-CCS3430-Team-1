@@ -18,6 +18,8 @@ export interface AppConfig {
   payments: PaymentConfig;
   /** Run the monthly renewal job in this process (RENEWALS_ENABLED, default true). */
   renewalsEnabled: boolean;
+  /** Run the daily clean-up of old donor data in this process (DONOR_CLEANUP_ENABLED, default true). */
+  donorCleanupEnabled: boolean;
   /** SMTP and addresses for the donor and WE LEAD e-mails. */
   email: EmailConfig;
   auth: AuthConfig;
@@ -56,6 +58,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     production,
     payments: loadPaymentConfig(env, production),
     renewalsEnabled: env.RENEWALS_ENABLED !== "false",
+    donorCleanupEnabled: env.DONOR_CLEANUP_ENABLED !== "false",
     email: loadEmailConfig(env, production),
     auth: {
       jwtSecret,

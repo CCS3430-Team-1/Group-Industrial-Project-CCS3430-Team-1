@@ -37,4 +37,3 @@ These depend on the host, so they belong to the deployment (T25, #36):
 ## Still to do
 
 - A way for managers to record that somebody unsubscribed, without SQL (#69).
-- Automatic clean-up under the retention rules (#70).

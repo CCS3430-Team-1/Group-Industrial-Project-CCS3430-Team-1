@@ -28,6 +28,6 @@ Every export holds the full list, so there is no need to pick out the new people
 
 ## When somebody unsubscribes
 
-The newsletter service stops its own e-mails, but the platform is not told. The person stays in the next export, and only the import setting in step 2 keeps them off the list. Record the withdrawal in the platform too, with query 1 in the [privacy note](privacy.md#doing-it-by-hand). A button for this is planned (#69).
+The newsletter service stops its own e-mails, but the platform is not told. The person stays in the next export, and only the import setting in step 2 keeps them off the list. Record the withdrawal in the platform too, with the query in the [privacy note](privacy.md#doing-it-by-hand). A button for this is planned (#69).
 
 If WE LEAD changes to another newsletter service, import the list of unsubscribed people there first, and the opt-ins after that.

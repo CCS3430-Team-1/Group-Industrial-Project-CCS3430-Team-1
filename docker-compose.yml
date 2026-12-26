@@ -40,6 +40,8 @@ services:
       VIVA_API_KEY: ${VIVA_API_KEY:-}
       # Monthly renewal job (apps/api/README.md, "Webhooks and monthly donations").
       RENEWALS_ENABLED: ${RENEWALS_ENABLED:-true}
+      # Daily clean-up of old donor data (docs/privacy.md).
+      DONOR_CLEANUP_ENABLED: ${DONOR_CLEANUP_ENABLED:-true}
       # E-mails (apps/api/README.md, "E-mails"). Defaults go to the Mailpit test inbox below.
       SMTP_HOST: ${SMTP_HOST:-mail}
       SMTP_PORT: ${SMTP_PORT:-1025}
