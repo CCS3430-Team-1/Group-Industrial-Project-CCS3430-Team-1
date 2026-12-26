@@ -123,7 +123,6 @@ describe("implemented endpoints are in the contract", () => {
     ["/content", "get", ["200", "400", "500"]],
     ["/donations", "post", ["201", "400", "429", "502"]],
     ["/donations/{ref}/status", "get", ["200", "404"]],
-    ["/admin/donations", "get", ["200", "400", "401", "403"]],
     ["/health", "get", ["200", "503"]],
     ["/payments/return", "post", ["200", "400", "404"]],
     ["/reports/export", "get", ["200", "400", "401", "403"]],

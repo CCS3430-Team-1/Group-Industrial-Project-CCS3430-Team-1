@@ -7,13 +7,7 @@ import { errorHandler } from "../../src/http/errors.js";
 import { createRequireRole } from "../../src/middleware/require-role.js";
 import { MANAGER_ONLY, STAFF_ROLES } from "../../src/modules/auth/roles.js";
 import { signSession } from "../../src/modules/auth/session.js";
-import {
-  MANAGER_ID,
-  MemoryUserStore,
-  REPORTER_ID,
-  TEST_SECRET,
-  testConfig,
-} from "../helpers/auth.js";
+import { MANAGER_ID, MemoryUserStore, REPORTER_ID, TEST_SECRET, testConfig } from "../helpers/auth.js";
 import { publicTestDeps } from "../helpers/fakes.js";
 
 let store: MemoryUserStore;
@@ -28,10 +22,7 @@ beforeAll(async () => {
 
 describe("requireRole", () => {
   function appWithRoutes() {
-    const requireRole = createRequireRole({
-      users: store,
-      jwtSecret: TEST_SECRET,
-    });
+    const requireRole = createRequireRole({ users: store, jwtSecret: TEST_SECRET });
     const app = express();
     app.use(cookieParser());
     app.get("/manager-only", requireRole(MANAGER_ONLY), (req, res) => {
@@ -45,27 +36,16 @@ describe("requireRole", () => {
   }
 
   it("lets a manager into a manager-only endpoint and exposes req.user", async () => {
-    const res = await request(appWithRoutes())
-      .get("/manager-only")
-      .set("Cookie", managerCookie);
+    const res = await request(appWithRoutes()).get("/manager-only").set("Cookie", managerCookie);
     expect(res.status).toBe(200);
-    expect(res.body.user).toEqual({
-      id: MANAGER_ID,
-      email: "manager@welead.org",
-      role: "MANAGER",
-    });
+    expect(res.body.user).toEqual({ id: MANAGER_ID, email: "manager@welead.org", role: "MANAGER" });
   });
 
   it("answers 403 FORBIDDEN to a reporter on a manager-only endpoint", async () => {
-    const res = await request(appWithRoutes())
-      .get("/manager-only")
-      .set("Cookie", reporterCookie);
+    const res = await request(appWithRoutes()).get("/manager-only").set("Cookie", reporterCookie);
     expect(res.status).toBe(403);
     expect(res.body).toEqual({
-      error: {
-        code: "FORBIDDEN",
-        message: "Your role cannot access this page.",
-      },
+      error: { code: "FORBIDDEN", message: "Your role cannot access this page." },
     });
   });
 
@@ -77,17 +57,14 @@ describe("requireRole", () => {
 
   it("lets both roles into a staff endpoint", async () => {
     for (const cookie of [managerCookie, reporterCookie]) {
-      const res = await request(appWithRoutes())
-        .get("/staff")
-        .set("Cookie", cookie);
+      const res = await request(appWithRoutes()).get("/staff").set("Cookie", cookie);
       expect(res.status).toBe(200);
     }
   });
 });
 
 describe("area guards in the app", () => {
-  const app = () =>
-    createApp({ config: testConfig, users: store, ...publicTestDeps().deps });
+  const app = () => createApp({ config: testConfig, users: store, ...publicTestDeps().deps });
 
   it.each([
     ["/api/v1/admin/donations", undefined, 401],
