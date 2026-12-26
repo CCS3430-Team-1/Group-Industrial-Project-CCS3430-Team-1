@@ -33,7 +33,7 @@ type Handler = (url: string, init?: RequestInit) => Response | Promise<Response>
  * says otherwise. Returns the mock so tests can read the calls.
  */
 export function mockApi(
-  handlers: { content?: Handler; donations?: Handler; paymentReturn?: Handler; status?: Handler } = {},
+  handlers: { content?: Handler; donations?: Handler; paymentReturn?: Handler; status?: Handler; cancel?: Handler } = {},
 ) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
@@ -41,6 +41,7 @@ export function mockApi(
     if (url === "/api/v1/donations" && handlers.donations) return handlers.donations(url, init);
     if (url === "/api/v1/payments/return" && handlers.paymentReturn) return handlers.paymentReturn(url, init);
     if (/^\/api\/v1\/donations\/[^/]+\/status$/.test(url) && handlers.status) return handlers.status(url, init);
+    if (url === "/api/v1/subscriptions/cancel" && handlers.cancel) return handlers.cancel(url, init);
     return json({ error: { code: "NOT_FOUND", message: "Not found" } }, 404);
   });
   vi.stubGlobal("fetch", fetchMock);

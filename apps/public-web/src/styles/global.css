@@ -316,6 +316,11 @@ a.wl-btn {
   border-top: 0;
 }
 
+/* Focused by script to announce the outcome; it is not a control. */
+.site .wl-page__main .result__title:focus {
+  outline: none;
+}
+
 .result__actions {
   display: flex;
   flex-wrap: wrap;

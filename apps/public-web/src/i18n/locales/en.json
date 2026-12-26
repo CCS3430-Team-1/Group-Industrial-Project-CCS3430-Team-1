@@ -143,6 +143,26 @@
       "tryAgain": "Try payment again"
     }
   },
+  "cancelMonthly": {
+    "confirm": {
+      "title": "Stop your monthly donation?",
+      "text": "We won’t start any more monthly charges. Donations you’ve already made stay with WE LEAD.",
+      "stop": "Stop monthly donation",
+      "stopping": "Stopping…",
+      "keep": "Keep my monthly donation"
+    },
+    "stopped": {
+      "title": "Your monthly donation has stopped",
+      "since": "Stopped on {{date}}",
+      "text": "We won’t start any more monthly charges. Thank you for supporting WE LEAD."
+    },
+    "unknown": {
+      "title": "This link doesn’t work",
+      "text": "Part of the link may be missing. Open it again from the first confirmation email of your monthly donation. If that doesn’t help, write to us at {{email}}.",
+      "action": "Email WE LEAD"
+    },
+    "error": "We couldn’t confirm that your monthly donation has stopped. Check your internet connection and try again. If the problem continues, write to us at {{email}}."
+  },
   "notFound": {
     "title": "Page not found",
     "text": "The page you’re looking for doesn’t exist or has moved.",

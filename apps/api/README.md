@@ -216,8 +216,8 @@ key, and English until then, so no e-mail mixes the two. Amounts and dates follo
 (`€20.00` / `20,00 €`). A test checks that each translation keeps the `{placeholders}` of the English
 text. The WE LEAD notification is always in English.
 
-**Cancel page (public app):** the link opens `CANCEL_PAGE_URL` with `?token=`. That page should ask
-the donor to confirm and then call `POST /api/v1/subscriptions/cancel` with the token. It must not
+**Cancel page (public app, #65):** the link opens `CANCEL_PAGE_URL` with `?token=`. That page asks the
+donor to confirm and then calls `POST /api/v1/subscriptions/cancel` with the token. It must not
 cancel on page load, because mail scanners open links in e-mails.
 
 | Variable | Meaning |
