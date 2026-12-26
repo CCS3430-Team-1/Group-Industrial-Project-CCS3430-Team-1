@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { datesInOrder, datesInOrderError, periodFields } from "../../http/period.js";
 import { DONATION_STATUSES, DONATION_TYPES } from "../donations/donation.types.js";
 
 const DEFAULT_PAGE_SIZE = 25;
@@ -17,10 +18,6 @@ const pageSize = wholeNumber(MAX_PAGE_SIZE, `Must be a whole number from 1 to ${
   DEFAULT_PAGE_SIZE,
 );
 
-const dateMessage = "Must be a date like 2026-11-30.";
-/** Years 2000 to 2999: PostgreSQL and JavaScript disagree on the far ends of the calendar. */
-const day = z.iso.date({ error: dateMessage, abort: true }).regex(/^2/, { error: dateMessage });
-
 const search = z
   .string({ error: "Must be text." })
   .trim()
@@ -31,13 +28,9 @@ const search = z
 const donationFilters = z.object({
   status: z.enum(DONATION_STATUSES, { error: `Must be one of ${DONATION_STATUSES.join(", ")}.` }).optional(),
   type: z.enum(DONATION_TYPES, { error: `Must be one of ${DONATION_TYPES.join(", ")}.` }).optional(),
-  from: day.optional(),
-  to: day.optional(),
+  ...periodFields,
   q: search.optional(),
 });
-
-const datesInOrder = ({ from, to }: { from?: string; to?: string }) => !from || !to || from <= to;
-const datesInOrderError = { path: ["to"], error: "Must not be before the start date." };
 
 /** Query of `GET /admin/donations/export`. */
 export const donationExportQuerySchema = donationFilters.refine(datesInOrder, datesInOrderError);

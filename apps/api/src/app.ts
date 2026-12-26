@@ -3,8 +3,10 @@ import express, { Router } from "express";
 import type { AppConfig } from "./config.js";
 import { errorHandler, notFound } from "./http/errors.js";
 import { keepRawBody } from "./http/raw-body.js";
+import { createDonationRateLimit, type DonationRateLimitOptions } from "./middleware/donation-rate-limit.js";
 import { createLoginRateLimit, type LoginRateLimitOptions } from "./middleware/login-rate-limit.js";
 import { createRequireRole } from "./middleware/require-role.js";
+import { securityHeaders } from "./middleware/security-headers.js";
 import { adminRoutes } from "./modules/admin/admin.routes.js";
 import type { AdminService } from "./modules/admin/admin.service.js";
 import { MANAGER_ONLY, STAFF_ROLES } from "./modules/auth/roles.js";
@@ -17,6 +19,8 @@ import type { DonationService } from "./modules/donations/donation.service.js";
 import { healthRoutes } from "./modules/health/health.routes.js";
 import type { PaymentEventService } from "./modules/payments/payment-events.service.js";
 import { paymentRoutes } from "./modules/payments/payment.routes.js";
+import { reportRoutes } from "./modules/reports/reports.routes.js";
+import type { ReportService } from "./modules/reports/reports.service.js";
 import { subscriptionRoutes } from "./modules/subscriptions/subscription.routes.js";
 import type { SubscriptionService } from "./modules/subscriptions/subscription.service.js";
 
@@ -33,9 +37,13 @@ export interface AppDeps {
   content: ContentService;
   /** Donation list, newsletter opt-ins and CSV exports for managers. */
   admin: AdminService;
+  /** Totals, monthly trend and split for managers and reporters. */
+  reports: ReportService;
   isDatabaseUp: () => Promise<boolean>;
   /** Overrides the default login rate limits (used by tests). */
   loginRateLimit?: LoginRateLimitOptions;
+  /** Overrides the default limit on new donations (used by tests). */
+  donationRateLimit?: DonationRateLimitOptions;
 }
 
 /** Builds the Express app. Dependencies are passed in so tests can use fakes. */
@@ -44,6 +52,7 @@ export function createApp(deps: AppDeps) {
   const app = express();
   app.disable("x-powered-by");
   app.set("trust proxy", config.trustProxy);
+  app.use(securityHeaders);
   // Viva's webhook events are a few kB with ~90 fields; they also keep the
   // raw text for the order code. Every other body is small.
   app.use(`${API_BASE_PATH}/webhooks`, express.json({ limit: "100kb", verify: keepRawBody }));
@@ -57,7 +66,7 @@ export function createApp(deps: AppDeps) {
   // Public endpoints.
   router.use(healthRoutes(deps.isDatabaseUp));
   router.use(contentRoutes(deps.content));
-  router.use(donationRoutes(deps.donations));
+  router.use(donationRoutes(deps.donations, createDonationRateLimit(deps.donationRateLimit)));
   router.use(subscriptionRoutes(deps.subscriptions));
   router.use(paymentRoutes(deps.donations, deps.paymentEvents));
 
@@ -79,12 +88,13 @@ export function createApp(deps: AppDeps) {
   router.use("/admin", requireRole(MANAGER_ONLY));
   router.use("/reports", requireRole(STAFF_ROLES));
 
-  // Donor data must not stay in a browser or proxy cache.
-  router.use("/admin", (_req, res, next) => {
+  // Donor data and figures must not stay in a browser or proxy cache.
+  router.use(["/admin", "/reports"], (_req, res, next) => {
     res.set("Cache-Control", "no-store");
     next();
   });
   router.use("/admin", adminRoutes(deps.admin), adminContentRoutes(deps.content));
+  router.use("/reports", reportRoutes(deps.reports));
 
   app.use(API_BASE_PATH, router);
   app.use(notFound);

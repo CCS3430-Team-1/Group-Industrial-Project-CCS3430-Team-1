@@ -37,7 +37,10 @@ export function createLoginRateLimit(
     standardHeaders: "draft-8",
     legacyHeaders: false,
     skipSuccessfulRequests: true,
-    handler: (_req, _res, next) => next(rateLimited()),
+    handler: (req, _res, next) => {
+      console.warn(`Staff login blocked, too many attempts, from ${req.ip ?? "unknown"}.`);
+      next(rateLimited());
+    },
   } satisfies Parameters<typeof rateLimit>[0];
 
   const ip = (req: { ip?: string }) => ipKeyGenerator(req.ip ?? "unknown");

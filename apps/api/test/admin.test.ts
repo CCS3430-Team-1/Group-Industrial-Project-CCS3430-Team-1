@@ -289,7 +289,9 @@ describe("GET /admin/donations/export", () => {
 
 describe("newsletter opt-ins", () => {
   beforeEach(async () => {
-    for (const donor of [MARIA, ELENI, NIKOS]) await addDonor(donor);
+    for (const [i, donor] of [MARIA, ELENI, NIKOS].entries()) {
+      await addDonation(await addDonor(donor), `d_optin00000${i}`, "2026-11-01T00:00:00Z", { status: "PAID" });
+    }
   });
 
   it("lists only donors who opted in, latest first", async () => {
@@ -305,6 +307,23 @@ describe("newsletter opt-ins", () => {
       pageSize: 25,
       total: 2,
     });
+  });
+
+  it("leaves out people who never paid: anyone can type somebody else's e-mail", async () => {
+    const typed = await addDonor({ fullName: "Not Me", email: "victim@example.com", optInAt: "2026-11-05T08:00:00Z" });
+    for (const status of ["PENDING", "FAILED", "CANCELLED"]) {
+      await addDonation(typed, `d_unpaid_${status}`, "2026-11-05T08:00:00Z", { status });
+    }
+    expect((await get("/admin/opt-ins")).body.total).toBe(2);
+    expect((await get("/admin/opt-ins/export")).text).not.toContain("victim@example.com");
+
+    await addDonation(typed, "d_paid_later", "2026-11-06T08:00:00Z", { status: "PAID" });
+    // Listed once, however many donations there are.
+    expect((await get("/admin/opt-ins")).body.items.map((o: { email: string }) => o.email)).toEqual([
+      "victim@example.com",
+      "eleni@example.com",
+      "maria_p@example.com",
+    ]);
   });
 
   it("searches and pages", async () => {

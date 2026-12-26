@@ -17,8 +17,9 @@ type Block =
 /**
  * The donor's confirmation. A first monthly payment carries the cancel
  * link (the only time the token exists); a renewal points back to it.
+ * `hasCertificate` says that the donation certificate is attached.
  */
-export function donorConfirmation(paid: PaidDonation, cancelPageUrl: string): RenderedEmail {
+export function donorConfirmation(paid: PaidDonation, cancelPageUrl: string, hasCertificate: boolean): RenderedEmail {
   const tr = translator(paid.locale);
   const { t } = tr;
   const kind = paid.type === "ONE_OFF" ? "oneOff" : paid.renewal ? "renewal" : "monthlyStart";
@@ -39,6 +40,8 @@ export function donorConfirmation(paid: PaidDonation, cancelPageUrl: string): Re
       ],
     },
   ];
+
+  if (hasCertificate) blocks.push({ kind: "paragraph", lines: [t("donor.certificate")] });
 
   if (cancelToken) {
     blocks.push(

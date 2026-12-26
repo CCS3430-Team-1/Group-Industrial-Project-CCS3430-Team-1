@@ -203,7 +203,11 @@ All front-end interfaces consume **[`@welead/ui`](packages/ui/README.md)**, buil
 ├── docs/
 │   ├── adr/                   # Architecture Decision Records (ADR 0001)
 │   ├── assets/                # Banner & live application screenshots
-│   └── requirements.md        # Original WE LEAD client brief
+│   ├── newsletter.md          # Staff guide: opt-ins CSV to newsletter service
+│   ├── privacy.md             # What is stored about donors and for how long
+│   ├── requirements.md        # Original WE LEAD client brief
+│   ├── security.md            # OWASP Top 10 checklist
+│   └── soul-handoff.md        # Go-live checklist and message to SOUL
 ├── payment-poc/               # Early Viva Smart Checkout proof-of-concept
 ├── docker-compose.yml         # Local Postgres, API, Mailpit, and Prism mock services
 └── .github/workflows/ci.yml   # Automated CI for api, ui, public-web, and admin-web
@@ -281,6 +285,8 @@ npm ci && npm run dev
 |---|---|---|
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | `welead` / `password` / `welead_donations` | PostgreSQL credentials |
 | `JWT_SECRET` | Dev default | HS256 secret signing `wl_session` cookies (min. 32 chars) |
+| `NODE_ENV` | `development` | `production` on any public host: refuses development defaults |
+| `TRUST_PROXY` | — | Number of proxies in front of the API (required in production) |
 | `COOKIE_SECURE` | `true` | Set `false` only for plain-HTTP local browser testing |
 | `PAYMENT_PROVIDER` | `stub` | `stub` (offline local dev) or `viva` (required in production) |
 | `VIVA_ENV` | `demo` | `demo` (test mode) or `live` |
@@ -328,6 +334,10 @@ Run everything locally:
 - **[OpenAPI 3.1 Specification](openapi/openapi.yaml)** — Full machine-readable API contract
 - **[API Implementation Guide](apps/api/README.md)** — Auth, Viva checkout, webhook verification, monthly renewal schedule, and e-mails
 - **[`@welead/ui` Component Guide](packages/ui/README.md)** — Usage and component inventory for front-end contributors
+- **[Security Checklist](docs/security.md)** — OWASP Top 10 review and what to set before going public
+- **[Privacy Note](docs/privacy.md)** — Stored personal data, newsletter consent, and retention rules
+- **[Newsletter Guide](docs/newsletter.md)** — How staff export opt-ins and import them into the newsletter service
+- **[SOUL Hand-off Note](docs/soul-handoff.md)** — Go-live checklist and the message that asks SOUL to change the donate links
 - **[Original Client Requirements Brief](docs/requirements.md)** — Initial WE LEAD requirements specification
 
 ---

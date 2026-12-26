@@ -1,35 +1,49 @@
 # Hand-off note for SOUL: donate link on joinwelead.org
 
-**Status: draft, not sent.** WE LEAD decides whether and when to go live (#10). Send the message below only when every box is ticked.
+**Status: ready to use, not sent.** WE LEAD decides whether and when to go live (#10). Send the message below only when every box is ticked.
 
 ## Before sending
 
+**Decisions and accounts**
+
 - [ ] WE LEAD has decided to go live and has agreed the date with SOUL.
-- [ ] The donation page is hosted at its permanent HTTPS address. The course demo (#36) runs in payment test mode and must not be linked.
 - [ ] Viva is in live mode with WE LEAD's own account, and one real donation has been made and refunded.
-- [ ] The cancel page for monthly donors exists. The link in their confirmation e-mail opens `/donation/cancel`, which the public app does not have yet (#65).
-- [ ] WE LEAD has approved the page text, the impact numbers and the IBAN.
-- [ ] The address and contact below are filled in.
+- [ ] **WE LEAD has decided how donors get a tax receipt.** The current bank details file says that WE LEAD is "obliged to issue a tax receipt for all donations it receives". The platform sends only a donation certificate, which says that it is not a tax receipt, because the course project is a mock (#11). WE LEAD's accountant should also say if a receipt needs details that the form does not ask for, such as a tax number.
+- [ ] WE LEAD has approved the page text, the impact numbers, the IBAN and the certificate.
+
+**The site**
+
+- [ ] The donation page is at its permanent HTTPS address. The course demo (#36) runs in payment test mode and must not be linked.
+- [ ] Every item under "Before the site is public" in the [security checklist](security.md#before-the-site-is-public) is done.
+- [ ] The donation form links to a privacy notice (#68), and WE LEAD's adviser has confirmed the [privacy note](privacy.md).
+- [ ] The Greek translation is complete (#37). Until then the Greek link opens the page in English.
+- [x] Monthly donors can cancel from the link in their confirmation e-mail (#65).
+- [ ] The address, date and contact in the message are filled in.
+- [ ] The current links below are still the ones on the site. They were last checked on 26 December 2026.
 
 ## Message to SOUL
 
-> Subject: New donate link for joinwelead.org
+> Subject: New donate links for joinwelead.org
 >
 > Hello,
 >
-> WE LEAD has a new online donation page. Please point the "donate" button on joinwelead.org to it.
+> WE LEAD has a new online donation page. Please point the donate buttons on joinwelead.org to it on `[date agreed with WE LEAD]`.
 >
-> - **Current link:** https://drive.google.com/file/d/1GAT_UAwgFP4tpimoXywMEkdsNyIhyU4T/view (a file with the bank details)
-> - **New link:** `[https://… /donation]`
-> - **Go-live date:** `[date agreed with WE LEAD]`
+> **English pages** ("donate" in the header, "Donate now" on Get involved)
+> - Current link: https://drive.google.com/file/d/1GAT_UAwgFP4tpimoXywMEkdsNyIhyU4T/view
+> - New link: `https://[address]/donation?lang=en`
 >
-> Please change every place that uses the current link, including menus, the footer and any other language version of the site.
+> **Greek pages** ("κάνε μία δωρεά" in the header, "Κάνε τη δωρεά σου τώρα" on Πάρε μέρος)
+> - Current link: https://drive.google.com/file/d/1PgfULZmatP5cZ6IOZcn6SJwvKX62MaYN/view
+> - New link: `https://[address]/donation?lang=el`
 >
-> Use a normal link and do not embed the page in a frame, because donors move on to Viva's payment page and then come back. Nothing has to be installed in Joomla.
+> The header button is on every page. Please also search the site for both current links, in case they are used anywhere else. The other Google Drive link on Get involved, "WE LEAD Offerings 2025-2026", stays as it is.
 >
-> To check it, click the button on a computer and on a phone. The WE LEAD donation page should open, with a padlock in the address bar.
+> Use normal links and do not embed the page in a frame, because donors move on to Viva's payment page and then come back. Nothing has to be installed in Joomla.
 >
-> If something goes wrong, put the current link back. The bank details in that file are also on the new page.
+> To check it, click each button on a computer and on a phone. The WE LEAD donation page should open in the right language, with no security warning from the browser.
+>
+> If something goes wrong, put the current links back. Please keep both files online for that.
 >
 > Questions: `[name and e-mail]`
 >

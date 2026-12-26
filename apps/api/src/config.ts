@@ -24,6 +24,17 @@ export interface AppConfig {
 }
 
 const MIN_SECRET_LENGTH = 32;
+/** The secret in .env.example and docker-compose.yml. Public, so anyone could sign a session with it. */
+const PUBLISHED_JWT_SECRET = "local-dev-only-secret-change-me-0123456789";
+
+/** Behind a proxy every visitor has the proxy's IP unless this is right, and rate limits count per IP. */
+function loadTrustProxy(value: string | undefined, production: boolean): number {
+  if (!value && production) {
+    throw new Error("TRUST_PROXY must be set when NODE_ENV=production: the number of proxies in front of the API.");
+  }
+  if (value && !/^[0-9]+$/.test(value)) throw new Error("TRUST_PROXY must be a whole number.");
+  return Number(value || 0);
+}
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const jwtSecret = env.JWT_SECRET;
@@ -32,10 +43,16 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   }
 
   const production = env.NODE_ENV === "production";
+  if (production && jwtSecret === PUBLISHED_JWT_SECRET) {
+    throw new Error("JWT_SECRET is the published development secret. Set your own when NODE_ENV=production.");
+  }
+  if (production && env.COOKIE_SECURE === "false") {
+    throw new Error("COOKIE_SECURE=false is for local development and cannot run with NODE_ENV=production.");
+  }
 
   return {
     port: Number(env.PORT ?? 3000),
-    trustProxy: Number(env.TRUST_PROXY ?? 0),
+    trustProxy: loadTrustProxy(env.TRUST_PROXY, production),
     production,
     payments: loadPaymentConfig(env, production),
     renewalsEnabled: env.RENEWALS_ENABLED !== "false",
