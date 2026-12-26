@@ -1,0 +1,56 @@
+# The online demo (demo/README.md): built in every pull request, published from main.
+name: Online demo
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build @welead/ui
+        working-directory: packages/ui
+        run: npm ci && npm run build
+      - name: Install the API and both sites
+        run: |
+          npm ci --prefix apps/api
+          npm ci --prefix apps/public-web
+          npm ci --prefix apps/admin-web
+      - working-directory: apps/api
+        run: npx prisma generate
+      - working-directory: demo
+        run: npm ci && npm run typecheck && npm test
+      - working-directory: demo
+        run: npm run build
+        env:
+          DEMO_FOLDER: ${{ github.event.repository.name }}
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: demo/dist
+
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: demo
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    concurrency: online-demo
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v4
