@@ -38,7 +38,9 @@ describe("ReportsPage", () => {
   it("offers no edit actions and says the figures are samples", () => {
     render(<ReportsPage />);
 
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    const buttons = screen.getAllByRole("button");
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0]).toHaveAccessibleName("Export CSV");
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     expect(screen.getByText(/Sample figures only/)).toBeInTheDocument();
   });

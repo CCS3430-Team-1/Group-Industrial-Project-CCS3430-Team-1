@@ -1,5 +1,6 @@
 import { Card, Stack, StatusBadge } from "@welead/ui";
 import { DonationSplitChart } from "../reports/DonationSplitChart";
+import { ExportCsvButton } from "../reports/ExportCsvButton";
 import { formatEuros } from "../reports/format";
 import { MonthlyTrendChart } from "../reports/MonthlyTrendChart";
 import { SAMPLE_SPLIT, SAMPLE_TOTALS, SAMPLE_TREND } from "../reports/sampleReport";
@@ -34,7 +35,11 @@ export function ReportsPage() {
       </div>
 
       <div className="report-charts">
-        <Card title="Monthly trend" subtitle="Amount donated each month">
+        <Card
+          title="Monthly trend"
+          subtitle="Amount donated each month"
+          actions={<ExportCsvButton />}
+        >
           <MonthlyTrendChart trend={SAMPLE_TREND} />
         </Card>
         <Card title="One-off vs recurring" subtitle="Amount donated by type">
