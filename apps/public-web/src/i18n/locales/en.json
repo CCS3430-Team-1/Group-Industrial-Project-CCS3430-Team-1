@@ -93,7 +93,7 @@
       "holderLabel": "Account holder",
       "copy": "Copy IBAN",
       "copied": "IBAN copied",
-      "note": "Please add your name to the transfer details, and email the transaction details to {{email}} so we can confirm that it arrived."
+      "note": "Please add your name to the transfer details, and email the transaction details to {{email}} so we can send you a receipt."
     }
   },
   "result": {
