@@ -12,6 +12,7 @@ import {
   formatMonthRange,
   getMonthChange,
 } from "../reports/format";
+import { MonthlyFiguresTable } from "../reports/MonthlyFiguresTable";
 import { MonthlyTrendChart } from "../reports/MonthlyTrendChart";
 import "../styles/reports.css";
 import { useApiData } from "../useApiData";
@@ -52,32 +53,37 @@ function ReportTotals({ totals, months }: ReportFigures) {
   );
 }
 
-function ReportCharts({ months, split }: ReportFigures) {
+function ReportDetails({ months, split }: ReportFigures) {
   if (months.length === 0) {
     return (
       <Card title="No donations yet">
         <p className="admin-page-description">
-          The charts appear here after the first paid donation.
+          The charts and table appear here after the first paid donation.
         </p>
       </Card>
     );
   }
 
   return (
-    <div className="report-charts">
-      <Card
-        title="Monthly trend"
-        subtitle={formatMonthRange(months)}
-        actions={
-          <CsvDownloadButton path="/reports/export" name="monthly-report" />
-        }
-      >
-        <MonthlyTrendChart months={months} />
+    <>
+      <div className="report-charts">
+        <Card
+          title="Monthly trend"
+          subtitle={formatMonthRange(months)}
+          actions={
+            <CsvDownloadButton path="/reports/export" name="monthly-report" />
+          }
+        >
+          <MonthlyTrendChart months={months} />
+        </Card>
+        <Card title="One-off vs recurring" subtitle="Amount donated by type">
+          <DonationSplitChart split={split} />
+        </Card>
+      </div>
+      <Card title="Monthly figures" subtitle="Newest month first">
+        <MonthlyFiguresTable months={months} />
       </Card>
-      <Card title="One-off vs recurring" subtitle="Amount donated by type">
-        <DonationSplitChart split={split} />
-      </Card>
-    </div>
+    </>
   );
 }
 
@@ -126,7 +132,7 @@ export function ReportsPage() {
       {figures && (
         <>
           <ReportTotals {...figures} />
-          <ReportCharts {...figures} />
+          <ReportDetails {...figures} />
           <p className="admin-readonly-note">
             Only paid donations are counted, by payment date.
           </p>

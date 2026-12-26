@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthApiError, type AuthClient, type StaffUser } from "../api/auth";
@@ -80,9 +80,9 @@ describe("ReportsPage", () => {
     const total = await screen.findByText("Total donated");
     expect(total.nextElementSibling).toHaveTextContent("€312.00");
     expect(screen.getByText("+12% this month")).toBeInTheDocument();
-    expect(screen.getByText("Donations").nextElementSibling).toHaveTextContent(
-      "6",
-    );
+    expect(
+      screen.getByText("Donations", { selector: "p" }).nextElementSibling,
+    ).toHaveTextContent("6");
     expect(
       screen.getByText("Average donation").nextElementSibling,
     ).toHaveTextContent("€52.00");
@@ -103,6 +103,25 @@ describe("ReportsPage", () => {
     ).toHaveAccessibleName(
       expect.stringContaining("Monthly: €100.00 from 2 donations"),
     );
+  });
+
+  it("lists the figures of every month, newest first", async () => {
+    renderPage();
+
+    const table = await screen.findByRole("table", {
+      name: "Donations and amount per month",
+    });
+    const rows = within(table)
+      .getAllByRole("row")
+      .map((row) =>
+        Array.from(row.children, (cell) => cell.textContent).join(" "),
+      );
+    expect(rows).toEqual([
+      "Month Donations Amount",
+      "Dec 2026 3 €112.00",
+      "Nov 2026 1 €100.00",
+      "Oct 2026 2 €100.00",
+    ]);
   });
 
   it("offers one export and no edit actions", async () => {
@@ -135,6 +154,7 @@ describe("ReportsPage", () => {
 
     expect(await screen.findByText("No donations yet")).toBeInTheDocument();
     expect(screen.queryByRole("figure")).not.toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.queryByText(/this month/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
