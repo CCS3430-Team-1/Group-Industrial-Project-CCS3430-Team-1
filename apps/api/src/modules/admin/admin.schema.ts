@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { datesInOrder, datesInOrderError, periodFields } from "../../http/period.js";
+import { emailSchema } from "../donations/donation.schema.js";
 import { DONATION_STATUSES, DONATION_TYPES } from "../donations/donation.types.js";
 
 const DEFAULT_PAGE_SIZE = 25;
@@ -40,5 +41,7 @@ export const donationListQuerySchema = donationFilters
   .refine(datesInOrder, datesInOrderError);
 /** Query of `GET /admin/opt-ins`. */
 export const optInListQuerySchema = z.object({ page, pageSize, q: search.optional() });
+/** Body of `POST /admin/opt-ins/withdraw`. Mirrors `OptInWithdraw` in the contract. */
+export const optInWithdrawSchema = z.strictObject({ email: emailSchema });
 
 export type DonationFilters = z.infer<typeof donationExportQuerySchema>;

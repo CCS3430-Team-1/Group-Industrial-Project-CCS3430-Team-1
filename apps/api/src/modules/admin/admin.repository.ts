@@ -28,12 +28,14 @@ export interface Slice {
   take: number;
 }
 
-/** Read-only access to donor data for managers. Lists are newest first; no slice means every row. */
+/** Donor data for managers. Lists are newest first; no slice means every row. */
 export interface AdminRepository {
   countDonations(filters: DonationFilters): Promise<number>;
   findDonations(filters: DonationFilters, slice?: Slice): Promise<AdminDonationRow[]>;
   countOptIns(q?: string): Promise<number>;
   findOptIns(q?: string, slice?: Slice): Promise<OptInRow[]>;
+  /** Withdraws the consent of the donor with this e-mail, in any case. Does nothing if there is none. */
+  withdrawOptIn(email: string): Promise<void>;
 }
 
 /** Donors whose name or e-mail contains `q`, in any case. */
@@ -119,5 +121,13 @@ export class PrismaAdminRepository implements AdminRepository {
       ...slice,
     });
     return rows.flatMap(({ optInAt, ...row }) => (optInAt ? [{ ...row, optInAt }] : []));
+  }
+
+  async withdrawOptIn(email: string): Promise<void> {
+    // lower() like the unique index: a case-insensitive Prisma filter would treat `_` as a wildcard.
+    await this.prisma.$executeRaw`
+      UPDATE donors
+      SET newsletter_opt_in = false, opt_in_at = NULL, consent_text_version = NULL, updated_at = now()
+      WHERE lower(email) = lower(${email}) AND newsletter_opt_in`;
   }
 }

@@ -33,7 +33,3 @@ These depend on the host, so they belong to the deployment (T25, #36):
 - **No second login step.** The Figma design shows one, but the accounts are few, their passwords are random and guessing is limited. Add it before many people have manager access.
 - **Limits are kept in memory.** They start again when the API restarts, and they need a shared store if there is ever more than one API container.
 - **A copied session cookie works for up to 8 hours after logging out.** Turning the account off stops it at once.
-
-## Still to do
-
-- A way for managers to record that somebody unsubscribed, without SQL (#69).

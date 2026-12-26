@@ -12,6 +12,13 @@ const required = (otherwise: string) => (issue: { input: unknown }) =>
 
 const amountMessage = `Must be between ${MIN_AMOUNT_CENTS} and ${MAX_AMOUNT_CENTS}.`;
 
+/** A donor's e-mail address, as the contract accepts it. */
+export const emailSchema = z
+  .string({ error: required("Must be text.") })
+  .trim()
+  .max(254, { error: "Must be at most 254 characters." })
+  .pipe(z.email({ error: "Must be a valid e-mail address." }));
+
 /**
  * Request body of `POST /donations`. Mirrors `DonationCreate` in
  * openapi/openapi.yaml; test/contract.test.ts checks that both accept and
@@ -29,11 +36,7 @@ export const donationCreateSchema = z.strictObject({
     .trim()
     .min(2, { error: "Must be at least 2 characters." })
     .max(120, { error: "Must be at most 120 characters." }),
-  email: z
-    .string({ error: required("Must be text.") })
-    .trim()
-    .max(254, { error: "Must be at most 254 characters." })
-    .pipe(z.email({ error: "Must be a valid e-mail address." })),
+  email: emailSchema,
   newsletterOptIn: z.boolean({ error: "Must be true or false." }).default(false),
   locale: z.enum(LOCALES, { error: `Must be one of ${LOCALES.join(", ")}.` }).default(DEFAULT_LOCALE),
 });

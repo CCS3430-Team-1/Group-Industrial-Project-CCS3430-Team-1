@@ -1,8 +1,9 @@
 import request from "supertest";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app.js";
 import { PrismaAdminRepository } from "../src/modules/admin/admin.repository.js";
 import { AdminService } from "../src/modules/admin/admin.service.js";
+import { PrismaDonationRepository } from "../src/modules/donations/donation.repository.js";
 import { signSession } from "../src/modules/auth/session.js";
 import { PrismaContentRepository } from "../src/modules/content/content.repository.js";
 import { ContentService } from "../src/modules/content/content.service.js";
@@ -347,6 +348,78 @@ describe("newsletter opt-ins", () => {
         "Ελένη Γεωργίου,eleni@example.com,2026-11-03T08:00:00.000Z\r\n" +
         "Maria Papadopoulou,maria_p@example.com,2026-11-01T08:00:00.000Z\r\n",
     );
+  });
+});
+
+describe("POST /admin/opt-ins/withdraw", () => {
+  const withdraw = (body: object, cookie = managerCookie) =>
+    request(app).post(`${API}/admin/opt-ins/withdraw`).set("Cookie", cookie).send(body);
+  const listed = async () => (await get("/admin/opt-ins")).body.items.map((o: { email: string }) => o.email);
+
+  beforeEach(async () => {
+    for (const [i, donor] of [MARIA, ELENI].entries()) {
+      await addDonation(await addDonor(donor), `d_leave00000${i}`, "2026-11-01T00:00:00Z", { status: "PAID" });
+    }
+  });
+
+  it("takes the donor off the list and the export, and keeps their donations", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+
+    const res = await withdraw({ email: " Maria_P@Example.com " });
+
+    expect(res.status).toBe(204);
+    expect(res.text).toBe("");
+    expect(await listed()).toEqual(["eleni@example.com"]);
+    expect((await get("/admin/opt-ins/export")).text).not.toContain("maria_p");
+    expect((await get("/admin/donations?q=maria_p")).body.items).toMatchObject([{ status: "PAID", newsletterOptIn: false }]);
+    expect(await db.prisma.donor.findFirstOrThrow({ where: { email: MARIA.email } })).toMatchObject({
+      newsletterOptIn: false,
+      optInAt: null,
+      consentTextVersion: null,
+    });
+    // The log says who did it, not whose consent it was.
+    expect(log).toHaveBeenCalledWith(`Newsletter consent withdrawn by staff user ${MANAGER_ID}.`);
+    log.mockRestore();
+  });
+
+  it("can be repeated, and changes nobody else", async () => {
+    await addDonation(
+      await addDonor({ fullName: "Similar", email: "mariaXp@example.com", optInAt: "2026-11-02T08:00:00Z" }),
+      "d_similar0001",
+      "2026-11-02T00:00:00Z",
+      { status: "PAID" },
+    );
+    for (const email of [MARIA.email, MARIA.email, "nobody@example.com"]) {
+      expect((await withdraw({ email })).status).toBe(204);
+    }
+    expect(await listed()).toEqual(["eleni@example.com", "mariaXp@example.com"]);
+  });
+
+  it("lets the donor back in only when they tick the box again", async () => {
+    const donate = (ref: string, newsletterOptIn: boolean) =>
+      new PrismaDonationRepository(db.prisma).createPending({
+        publicRef: ref,
+        placeholderOrderCode: ref,
+        amountCents: 2000,
+        type: "ONE_OFF",
+        locale: "en",
+        donor: { fullName: MARIA.fullName, email: MARIA.email, newsletterOptIn, consentTextVersion: "v1.0" },
+      });
+    await withdraw({ email: MARIA.email });
+
+    await donate("d_noticks0001", false);
+    expect(await listed()).toEqual(["eleni@example.com"]);
+    await donate("d_ticked00001", true);
+    expect(await listed()).toEqual(["maria_p@example.com", "eleni@example.com"]);
+  });
+
+  it("refuses reporters and bad e-mails, and changes nothing", async () => {
+    expect((await withdraw({ email: MARIA.email }, reporterCookie)).status).toBe(403);
+    const bad = await withdraw({ email: "maria" });
+    expect(bad.status).toBe(400);
+    expectSchema("Error", bad.body);
+    expect(bad.body.error.details[0].field).toBe("email");
+    expect(await listed()).toHaveLength(2);
   });
 });
 

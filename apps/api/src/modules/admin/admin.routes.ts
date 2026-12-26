@@ -1,6 +1,11 @@
 import { Router, type Request } from "express";
 import { sendCsv } from "../../http/csv.js";
-import { donationExportQuerySchema, donationListQuerySchema, optInListQuerySchema } from "./admin.schema.js";
+import {
+  donationExportQuerySchema,
+  donationListQuerySchema,
+  optInListQuerySchema,
+  optInWithdrawSchema,
+} from "./admin.schema.js";
 import type { AdminService } from "./admin.service.js";
 
 /** Donor data leaves the system in these files, so the log says who took it (docs/privacy.md). */
@@ -37,6 +42,13 @@ export function adminRoutes(service: AdminService): Router {
     const csv = await service.exportOptIns();
     logExport(req, "opt-ins");
     sendCsv(res, "opt-ins", csv);
+  });
+
+  // withdrawOptIn
+  router.post("/opt-ins/withdraw", async (req, res) => {
+    await service.withdrawOptIn(optInWithdrawSchema.parse(req.body).email);
+    console.log(`Newsletter consent withdrawn by staff user ${req.user?.id ?? "unknown"}.`);
+    res.status(204).end();
   });
 
   return router;

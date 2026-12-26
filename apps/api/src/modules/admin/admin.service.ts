@@ -61,6 +61,10 @@ export class AdminService {
   async exportOptIns(): Promise<string> {
     return toCsv(OPT_IN_COLUMNS, (await this.repository.findOptIns()).map(toOptIn));
   }
+
+  withdrawOptIn(email: string): Promise<void> {
+    return this.repository.withdrawOptIn(email);
+  }
 }
 
 /** A page past the end is empty, without asking the database for a huge offset. */

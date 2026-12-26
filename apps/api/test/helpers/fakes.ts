@@ -162,6 +162,7 @@ const emptyAdminRepository: AdminRepository = {
   findDonations: async () => [],
   countOptIns: async () => 0,
   findOptIns: async () => [],
+  withdrawOptIn: async () => {},
 };
 
 export class InMemoryContentRepository implements ContentRepository {

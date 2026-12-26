@@ -4,6 +4,7 @@ import { Button, Stack } from "@welead/ui";
 interface ConfirmDialogProps {
   title: string;
   confirmLabel: string;
+  cancelLabel?: string;
   children: ReactNode;
   onConfirm: () => void;
   onCancel: () => void;
@@ -12,6 +13,7 @@ interface ConfirmDialogProps {
 export function ConfirmDialog({
   title,
   confirmLabel,
+  cancelLabel = "Keep editing",
   children,
   onConfirm,
   onCancel,
@@ -42,7 +44,7 @@ export function ConfirmDialog({
         <div className="admin-dialog__text">{children}</div>
         <Stack direction="horizontal" gap="sm" justify="end" wrap>
           <Button variant="outline" size="sm" onClick={onCancel}>
-            Keep editing
+            {cancelLabel}
           </Button>
           <Button size="sm" onClick={onConfirm}>
             {confirmLabel}
