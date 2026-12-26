@@ -48,7 +48,7 @@ export interface AuthClient {
 
 const DEFAULT_API_BASE_URL = "/api/v1";
 
-function resolveApiBaseUrl(): string {
+export function resolveApiBaseUrl(): string {
   const configured = import.meta.env.VITE_API_BASE_URL;
   if (typeof configured === "string" && configured.trim().length > 0) {
     return configured.trim().replace(/\/+$/, "");
@@ -97,7 +97,7 @@ function parseRetryAfter(headerValue: string | null): number | undefined {
   return undefined;
 }
 
-async function parseErrorResponse(response: Response, fallbackMessage: string): Promise<AuthApiError> {
+export async function parseErrorResponse(response: Response, fallbackMessage: string): Promise<AuthApiError> {
   const retryAfterSeconds = parseRetryAfter(response.headers.get("Retry-After"));
   let payload: ContractErrorPayload | null = null;
   try {
