@@ -101,7 +101,8 @@ Change rule: any change to `openapi.yaml` is made in a pull request approved by 
 - One language (TypeScript) across the code base, and API types are generated, so contract drift fails the build.
 - Switching from Viva to Stripe touches only the provider module.
 - The renewal job adds a scheduled task that must be tested (T12, #23); the assumption in #23 that the provider renews by itself is replaced by this decision.
-- Still open, handled later: receipts (#8), newsletter connection (#9), demo host (#36).
+- Receipts (#8): decided. Donors get a donation certificate, not a tax receipt (product-owner answer in #11); to be built in T27 (#38).
+- Still open, handled later: newsletter connection (#9), demo host (#36).
 
 ## Sign-off
 
