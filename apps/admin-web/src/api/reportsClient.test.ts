@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createReportsClient } from "./reports";
+import { createReportsClient } from "./reportsClient";
 
 const TOTALS = { totalAmountCents: 9000, donationCount: 3, averageAmountCents: 3000 };
 const MONTHS = [
