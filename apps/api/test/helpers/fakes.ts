@@ -24,6 +24,7 @@ import type {
 import { parseVivaNotification } from "../../src/providers/viva/viva-webhook.js";
 import type { UserStore } from "../../src/modules/auth/user-store.js";
 import { testConfig } from "./auth.js";
+import type { ReportService } from "../../src/modules/reports/reports.service.js";
 
 export interface StoredDonation extends DonationSummary {
   providerOrderCode: string;
@@ -208,6 +209,12 @@ const noStaffUsers: UserStore = {
   recordLogin: async () => {},
 };
 
+export const fakeReports: ReportService = {
+  getTotal: async () => [],
+  getMonthlyTrend: async () => [],
+  getRecurrenceSplit: async () => [],
+};
+
 /**
  * The public (donation, content, health) dependencies of `createApp`, backed
  * by in-memory fakes. Tests that only care about auth spread these in.
@@ -224,6 +231,7 @@ export function publicTestDeps(options: { contentRows?: ContentBlockRow[]; datab
       subscriptions: new SubscriptionService(unusedPaymentRepository, provider),
       content: new ContentService(contentRepo),
       admin: new AdminService(emptyAdminRepository),
+      reports: fakeReports,
       isDatabaseUp: async () => options.databaseUp ?? true,
     },
     donationRepo,
