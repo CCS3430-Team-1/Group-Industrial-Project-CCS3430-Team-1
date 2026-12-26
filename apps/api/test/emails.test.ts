@@ -1,4 +1,3 @@
-import { createServer, type Server } from "node:net";
 import { extractText, getMeta } from "unpdf";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as certificates from "../src/modules/emails/certificate.js";
@@ -9,6 +8,7 @@ import { createSmtpMailer, type EmailMessage, type Mailer } from "../src/modules
 import { paidDonationEmails } from "../src/modules/emails/paid-emails.js";
 import { cancelLink, donorConfirmation, staffNotification } from "../src/modules/emails/templates.js";
 import type { PaidDonation } from "../src/modules/payments/payment.types.js";
+import { startFakeSmtp } from "./helpers/smtp.js";
 
 vi.mock("../src/modules/emails/certificate.js", { spy: true });
 
@@ -437,57 +437,9 @@ describe("loadEmailConfig", () => {
   });
 });
 
-/** Just enough of an SMTP server to accept one message and keep its text. */
-function fakeSmtpServer(): Promise<{ server: Server; port: number; received: Promise<{ envelope: string[]; data: string }> }> {
-  let deliver: (message: { envelope: string[]; data: string }) => void;
-  const received = new Promise<{ envelope: string[]; data: string }>((resolve) => (deliver = resolve));
-
-  const server = createServer((socket) => {
-    const envelope: string[] = [];
-    let buffer = "";
-    let inData = false;
-    socket.write("220 fake ESMTP\r\n");
-    socket.on("data", (chunk) => {
-      buffer += chunk.toString("utf8");
-      for (;;) {
-        if (inData) {
-          const end = buffer.indexOf("\r\n.\r\n");
-          if (end === -1) return;
-          deliver({ envelope, data: buffer.slice(0, end) });
-          buffer = buffer.slice(end + 5);
-          inData = false;
-          socket.write("250 queued\r\n");
-          continue;
-        }
-        const lineEnd = buffer.indexOf("\r\n");
-        if (lineEnd === -1) return;
-        const line = buffer.slice(0, lineEnd);
-        buffer = buffer.slice(lineEnd + 2);
-        const command = line.slice(0, 4).toUpperCase();
-        if (command === "EHLO" || command === "HELO") socket.write("250 fake\r\n");
-        else if (command === "MAIL" || command === "RCPT") {
-          envelope.push(line);
-          socket.write("250 ok\r\n");
-        } else if (command === "DATA") {
-          inData = true;
-          socket.write("354 go ahead\r\n");
-        } else if (command === "QUIT") socket.end("221 bye\r\n");
-        else socket.write("250 ok\r\n");
-      }
-    });
-  });
-
-  return new Promise((resolve) => {
-    server.listen(0, "127.0.0.1", () => {
-      const address = server.address();
-      resolve({ server, port: typeof address === "object" && address ? address.port : 0, received });
-    });
-  });
-}
-
 describe("createSmtpMailer", () => {
   it("delivers a text and HTML e-mail over SMTP from MAIL_FROM", async () => {
-    const { server, port, received } = await fakeSmtpServer();
+    const { server, port, messages } = await startFakeSmtp();
     const config: EmailConfig = { ...loadEmailConfig({ SMTP_HOST: "127.0.0.1", SMTP_PORT: String(port) }, false) };
     try {
       await createSmtpMailer(config).send({
@@ -496,7 +448,7 @@ describe("createSmtpMailer", () => {
         attachments: [{ ...(await certificates.donationCertificate(firstMonthly())), contentType: "application/pdf" }],
       });
 
-      const { envelope, data } = await received;
+      const { envelope, data } = messages[0]!;
       expect(envelope).toEqual(["MAIL FROM:<donations@welead.test>", "RCPT TO:<maria@example.com>"]);
       expect(data).toContain("From: WE LEAD <donations@welead.test>");
       expect(data).toContain("To: Maria Papadopoulou <maria@example.com>");

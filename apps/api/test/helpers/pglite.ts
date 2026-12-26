@@ -10,6 +10,8 @@ const migrationsDir = fileURLToPath(new URL("../../db/migrations/", import.meta.
 export interface TestDatabase {
   pglite: PGlite;
   prisma: PrismaClient;
+  /** For another client. Use one connection at a time: PGlite has a single session. */
+  url: string;
   /** Empties every table. */
   reset(): Promise<void>;
   close(): Promise<void>;
@@ -31,19 +33,19 @@ export async function startTestDatabase(): Promise<TestDatabase> {
     await pglite.exec(readFileSync(`${migrationsDir}${dir}/migration.sql`, "utf8"));
   }
   const port = 40_000 + Math.floor(Math.random() * 10_000);
-  const server = new PGLiteSocketServer({ db: pglite, port, host: "127.0.0.1" });
+  // More than one, so that a client can reconnect while its old connection is closing.
+  const server = new PGLiteSocketServer({ db: pglite, port, host: "127.0.0.1", maxConnections: 5 });
   await server.start();
+  const url = `postgresql://postgres:postgres@127.0.0.1:${port}/postgres?sslmode=disable`;
   // One connection: PGlite is single-session, and transactions must not interleave.
   const prisma = new PrismaClient({
-    adapter: new PrismaPg({
-      connectionString: `postgresql://postgres:postgres@127.0.0.1:${port}/postgres?sslmode=disable`,
-      max: 1,
-    }),
+    adapter: new PrismaPg({ connectionString: url, max: 1 }),
   });
 
   return {
     pglite,
     prisma,
+    url,
     reset: () => pglite.exec("TRUNCATE payment_events, donations, subscriptions, donors, content_blocks, users CASCADE").then(() => {}),
     async close() {
       await prisma.$disconnect();

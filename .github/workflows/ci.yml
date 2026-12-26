@@ -76,3 +76,34 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  # The donation site, the staff site and the API together (docs/test-plan.md).
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build @welead/ui
+        working-directory: packages/ui
+        run: npm ci && npm run build
+      - name: Install the API and both sites
+        run: |
+          npm ci --prefix apps/api
+          npm ci --prefix apps/public-web
+          npm ci --prefix apps/admin-web
+      - working-directory: e2e
+        run: npm ci && npm run typecheck
+      - working-directory: e2e
+        run: npx playwright install --with-deps chromium webkit
+      - working-directory: e2e
+        run: npm test
+      - name: Keep the report of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: e2e/playwright-report
+          retention-days: 7

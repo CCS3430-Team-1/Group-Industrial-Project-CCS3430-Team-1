@@ -207,10 +207,12 @@ All front-end interfaces consume **[`@welead/ui`](packages/ui/README.md)**, buil
 │   ├── privacy.md             # What is stored about donors and for how long
 │   ├── requirements.md        # Original WE LEAD client brief
 │   ├── security.md            # OWASP Top 10 checklist
-│   └── soul-handoff.md        # Go-live checklist and message to SOUL
+│   ├── soul-handoff.md        # Go-live checklist and message to SOUL
+│   └── test-plan.md           # What is tested where
+├── e2e/                       # Playwright tests of both sites with the real API
 ├── payment-poc/               # Early Viva Smart Checkout proof-of-concept
 ├── docker-compose.yml         # Local Postgres, API, Mailpit, and Prism mock services
-└── .github/workflows/ci.yml   # Automated CI for api, ui, public-web, and admin-web
+└── .github/workflows/ci.yml   # Automated CI for api, ui, public-web, admin-web, and e2e
 ```
 
 ---
@@ -304,7 +306,7 @@ npm ci && npm run dev
 
 ## Testing & CI
 
-Every pull request runs four parallel GitHub Actions jobs defined in [`.github/workflows/ci.yml`](.github/workflows/ci.yml):
+Every pull request runs five parallel GitHub Actions jobs defined in [`.github/workflows/ci.yml`](.github/workflows/ci.yml):
 
 | CI Job | Directory | Checks |
 |---|---|---|
@@ -312,6 +314,7 @@ Every pull request runs four parallel GitHub Actions jobs defined in [`.github/w
 | `ui` | `packages/ui` | `npm ci`, `eslint`, `tsc --noEmit`, 12 component & accessibility tests, `tsc` library build |
 | `public-web` | `apps/public-web` | Builds `@welead/ui`, `npm ci`, `eslint`, `tsc --noEmit`, `vitest`, `vite build` |
 | `admin-web` | `apps/admin-web` | Builds `@welead/ui`, `npm ci`, `eslint`, `tsc --noEmit`, `vitest`, `vite build` |
+| `e2e` | `e2e` | Playwright tests of both sites with the real API ([test plan](docs/test-plan.md)) |
 
 Run everything locally:
 
@@ -325,6 +328,9 @@ Run everything locally:
 # Public & Admin front ends
 (cd apps/public-web && npm ci && npm run lint && npm run typecheck && npm test && npm run build)
 (cd apps/admin-web && npm ci && npm run lint && npm run typecheck && npm test && npm run build)
+
+# End to end, after the installs above (no Docker required; the browsers are downloaded once)
+(cd e2e && npm ci && npx playwright install chromium webkit && npm test)
 ```
 
 ---
@@ -337,6 +343,7 @@ Run everything locally:
 - **[`@welead/ui` Component Guide](packages/ui/README.md)** — Usage and component inventory for front-end contributors
 - **[Security Checklist](docs/security.md)** — OWASP Top 10 review and what to set before going public
 - **[Privacy Note](docs/privacy.md)** — Stored personal data, newsletter consent, and retention rules
+- **[Test Plan](docs/test-plan.md)** — What is tested where, and how to run the end-to-end tests
 - **[Accessibility Check](docs/accessibility.md)** — What was checked on the donation site, what was fixed, and what is still open
 - **[Newsletter Guide](docs/newsletter.md)** — How staff export opt-ins and import them into the newsletter service
 - **[SOUL Hand-off Note](docs/soul-handoff.md)** — Go-live checklist and the message that asks SOUL to change the donate links
