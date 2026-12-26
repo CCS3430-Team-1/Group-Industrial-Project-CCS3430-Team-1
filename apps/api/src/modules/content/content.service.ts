@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { DEFAULT_LOCALE, type Locale } from "../donations/donation.types.js";
+import type { ContentUpdate } from "./content.schema.js";
 
 /** One row of `content_blocks`. */
 export interface ContentBlockRow {
@@ -9,14 +10,22 @@ export interface ContentBlockRow {
   updatedAt: Date;
 }
 
+/** New value for one block of one language. */
+export interface ContentBlockUpdate {
+  key: string;
+  value: unknown;
+}
+
 export interface ContentRepository {
   /** All blocks stored for any of the given locales. */
   findByLocales(locales: readonly string[]): Promise<ContentBlockRow[]>;
+  /** Writes the blocks of one language, all or none, and records which staff user did it. */
+  save(locale: string, blocks: readonly ContentBlockUpdate[], updatedBy: string): Promise<void>;
 }
 
 /**
  * How each `content_blocks.key` stores its `value` (jsonb), as written by
- * db/seed.ts and, later, the admin content editor (T19, #30).
+ * db/seed.ts and by `updatePageContent` below.
  */
 const blockValues = {
   whyDonate: z.object({ text: z.string() }),
@@ -87,5 +96,18 @@ export class ContentService {
       accountHolder: accountHolder.name,
       updatedAt: updatedAt.toISOString(),
     };
+  }
+
+  /** Replaces the content of one language and returns it as saved. The other language is not touched. */
+  async updatePageContent(input: ContentUpdate, updatedBy: string): Promise<PageContent> {
+    const values: { [K in BlockKey]: BlockValue<K> } = {
+      whyDonate: { text: input.whyDonate },
+      impactNumbers: input.impactNumbers,
+      iban: { iban: input.iban },
+      accountHolder: { name: input.accountHolder },
+    };
+    const blocks = Object.entries(values).map(([key, value]) => ({ key, value }));
+    await this.content.save(input.locale, blocks, updatedBy);
+    return this.getPageContent(input.locale);
   }
 }

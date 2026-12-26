@@ -35,7 +35,7 @@ is `MANAGER` or `REPORTER` (see `src/app.ts`). Mount new routers after those gua
 protected without extra code:
 
 ```ts
-router.use("/admin", adminRoutes(service));
+router.use("/reports", reportRoutes(service));
 ```
 
 For a single route elsewhere, use `requireRole([...])` directly. It answers `401 UNAUTHORIZED` without
@@ -55,6 +55,26 @@ at once.
 - Payments go through `src/providers/payment-provider.ts`; see below.
 - Tests check every response against `openapi/openapi.yaml`. Repository tests run on real
   PostgreSQL through PGlite (in process), so they need no Docker.
+
+## Admin: donations, opt-ins, CSV and content (T19)
+
+Everything here is `MANAGER` only and sent with `Cache-Control: no-store`.
+
+- `GET /api/v1/admin/donations` lists donations, newest first. Filters: `status`, `type`, `from` and `to`
+  (days in UTC, both inclusive, matched on the creation date) and `q` (part of the donor's name or
+  e-mail, any case). Pages: `page` and `pageSize` (default 25, at most 100).
+- `GET /api/v1/admin/opt-ins` lists donors who ticked the newsletter box, latest first, with `q` and the
+  same paging. They are listed from the moment they send the form, even if the payment is never completed.
+- `GET /api/v1/admin/donations/export` (same filters) and `GET /api/v1/admin/opt-ins/export` download every
+  matching row as CSV. The files start with a UTF-8 byte order mark so that Excel shows Greek names.
+  A text that starts with `=`, `+`, `-` or `@` gets a leading `'`, because donors type their own names
+  and a spreadsheet would run it as a formula. `src/http/csv.ts` does both, for any other export too.
+- `GET` and `PUT /api/v1/admin/content` read and replace the page content of one language. All blocks are
+  saved together or not at all, with the editor's user id in `updated_by`. On top of the contract's
+  limits, blank texts and an IBAN with wrong check digits get `400`. The public `GET /content` may be
+  cached for up to a minute.
+
+The IBAN is stored once per language, so a new IBAN has to be saved for both `en` and `el`.
 
 ## Payments: hosted checkout (T11)
 
