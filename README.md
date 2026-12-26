@@ -203,6 +203,7 @@ All front-end interfaces consume **[`@welead/ui`](packages/ui/README.md)**, buil
 ├── docs/
 │   ├── adr/                   # Architecture Decision Records (ADR 0001)
 │   ├── assets/                # Banner & live application screenshots
+│   ├── newsletter.md          # Staff guide: opt-ins CSV to newsletter service
 │   ├── privacy.md             # What is stored about donors and for how long
 │   ├── requirements.md        # Original WE LEAD client brief
 │   └── security.md            # OWASP Top 10 checklist
@@ -334,6 +335,7 @@ Run everything locally:
 - **[`@welead/ui` Component Guide](packages/ui/README.md)** — Usage and component inventory for front-end contributors
 - **[Security Checklist](docs/security.md)** — OWASP Top 10 review and what to set before going public
 - **[Privacy Note](docs/privacy.md)** — Stored personal data, newsletter consent, and retention rules
+- **[Newsletter Guide](docs/newsletter.md)** — How staff export opt-ins and import them into the newsletter service
 - **[Original Client Requirements Brief](docs/requirements.md)** — Initial WE LEAD requirements specification
 
 ---

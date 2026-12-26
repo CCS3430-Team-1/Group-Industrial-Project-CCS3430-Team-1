@@ -231,6 +231,10 @@ over SMTP (`src/modules/emails`):
   the next payment day and the cancel link, `CANCEL_PAGE_URL?token=<token>`. The token is stored only
   as a hash, so this e-mail is the only place it exists. A renewal confirmation points back to that
   first e-mail.
+- **Donation certificate**, a one-page PDF attached to that confirmation (`certificate.ts`, T27): donor's name,
+  amount, date and `ref`. Every payment gets one, also each month of a monthly donation. It says that it is not a
+  tax receipt (#8). If it cannot be made, the confirmation goes out without it and the log says so. The font
+  (DejaVu Sans, embedded) covers Latin, Greek and Cyrillic; names in other alphabets may show as boxes.
 - **WE LEAD notification**, to `WELEAD_NOTIFY_EMAIL`: the donor's name, e-mail, amount, date and time
   (Athens time), type and `ref`. Its Reply-To is the donor, so replying writes to them.
 

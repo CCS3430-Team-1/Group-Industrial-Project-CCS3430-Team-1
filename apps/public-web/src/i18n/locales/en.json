@@ -93,7 +93,7 @@
       "holderLabel": "Account holder",
       "copy": "Copy IBAN",
       "copied": "IBAN copied",
-      "note": "Please add your name to the transfer details, and email the transaction details to {{email}} so we can send you a receipt."
+      "note": "Please add your name to the transfer details, and email the transaction details to {{email}} so we can confirm that it arrived."
     }
   },
   "result": {
@@ -101,7 +101,7 @@
       "badge": "Payment confirmed",
       "title": "Thank you for supporting WE LEAD!",
       "text": "Your generosity directly empowers women and underrepresented groups to build thriving careers in technology.",
-      "email": "A confirmation is on its way to your email address.",
+      "email": "A confirmation with your donation certificate is on its way to your email address.",
       "monthly": "We’ll charge the same amount on the same day each month. Your confirmation email has a link to cancel anytime."
     },
     "failed": {
